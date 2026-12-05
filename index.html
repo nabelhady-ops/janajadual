@@ -606,6 +606,14 @@
             <select id="class-selector" onchange="renderClassTimetableTab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <!-- Dijana oleh JS -->
             </select>
+            <button onclick="printCurrentClass()" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak Kelas Ini</span>
+            </button>
+            <button onclick="printAllClasses()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Cetak Semua Kelas</span>
+            </button>
           </div>
         </div>
 
@@ -2361,19 +2369,11 @@
       return Array.from(set).sort();
     }
 
-    function renderClassTimetableTab() {
-      const classes = getAllUniqueClasses();
-      const sel = document.getElementById('class-selector');
-      const prevVal = sel.value;
-      sel.innerHTML = classes.length ? classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') : `<option value="">Tiada Kelas</option>`;
-      if (prevVal && classes.includes(prevVal)) sel.value = prevVal;
-
-      const selectedClass = sel.value;
-      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+    // Kumpul slot satu kelas daripada semua guru
+    function collectClassSlots(selectedClass) {
       const classSlots = {};
       const classConflicts = {};
       let filledCount = 0;
-
       state.teachers.forEach(t => {
         Object.entries(t.slots).forEach(([slotStr, data]) => {
           if (data.className === selectedClass) {
@@ -2388,6 +2388,19 @@
           }
         });
       });
+      return { classSlots, classConflicts, filledCount };
+    }
+
+    function renderClassTimetableTab() {
+      const classes = getAllUniqueClasses();
+      const sel = document.getElementById('class-selector');
+      const prevVal = sel.value;
+      sel.innerHTML = classes.length ? classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') : `<option value="">Tiada Kelas</option>`;
+      if (prevVal && classes.includes(prevVal)) sel.value = prevVal;
+
+      const selectedClass = sel.value;
+      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+      const { classSlots, classConflicts, filledCount } = collectClassSlots(selectedClass);
 
       const { dpSlots } = detectDoublePeriodSlots(classSlots);
       document.getElementById('class-view-title').textContent = `Jadual Kelas ${selectedClass || '-'} (${state.mode === 'biasa' ? 'Mod Biasa' : 'Mod Ramadan'})`;
@@ -2645,6 +2658,66 @@
           </div>
         </div>
       `;
+    }
+    function buildClassPrintPageHTML(className, fw) {
+      const { classSlots, classConflicts, filledCount } = collectClassSlots(className);
+      const { dpSlots } = detectDoublePeriodSlots(classSlots);
+      const homeroomTeacher = state.teachers.find(t => t.homeroom === className);
+      const logoHTML = state.settings.logoDataUrl
+        ? `<img src="${state.settings.logoDataUrl}" class="h-12 w-12 object-contain" />`
+        : `<div class="h-12 w-12 rounded-full border-2 border-emerald-800 flex items-center justify-center font-extrabold text-emerald-900 text-xs">SRITI</div>`;
+      return `
+        <div class="print-page flex flex-col justify-between p-1">
+          <div>
+            <div class="flex items-center justify-between border-b-2 border-emerald-800 pb-2 mb-2">
+              <div class="flex items-center gap-3">
+                ${logoHTML}
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900 uppercase">JADUAL KELAS ${esc(state.settings.session)} ${state.mode === 'ramadan' ? '(RAMADAN)' : ''}</div>
+                  <div class="text-xs font-bold text-emerald-800 uppercase">${esc(state.settings.schoolName)}</div>
+                </div>
+              </div>
+              <div class="text-right text-[10px]">
+                <div class="font-extrabold text-slate-900 text-xs">${esc(className)}</div>
+                <div class="text-slate-600">${homeroomTeacher ? 'Guru Kelas: ' + esc(homeroomTeacher.name) : ''}</div>
+                <div class="font-bold text-emerald-800 mt-0.5">Slot Diisi: ${filledCount} / 40</div>
+              </div>
+            </div>
+            <div class="bg-amber-200 border border-slate-700 text-center font-extrabold text-[10px] py-1 mb-1.5 uppercase tracking-wide">${fw.subtitle}</div>
+            ${buildTimetableHTML(fw, classSlots, classConflicts, dpSlots, false, true)}
+          </div>
+          <div class="grid grid-cols-2 gap-16 mt-4 pt-2 px-8 text-[10px]">
+            <div>
+              <div class="font-semibold text-slate-700">Disediakan oleh:</div>
+              <div class="h-10 border-b border-dotted border-slate-500 w-56 mt-2"></div>
+              <div class="font-extrabold text-slate-900 mt-1">${esc(state.settings.prepName)}</div>
+              <div class="text-slate-600">${esc(state.settings.prepTitle)}</div>
+            </div>
+            <div class="ml-auto">
+              <div class="font-semibold text-slate-700">Disahkan oleh:</div>
+              <div class="h-10 border-b border-dotted border-slate-500 w-56 mt-2"></div>
+              <div class="font-extrabold text-slate-900 mt-1">${esc(state.settings.apprName)}</div>
+              <div class="text-slate-600">${esc(state.settings.apprTitle)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function printCurrentClass() {
+      const sel = document.getElementById('class-selector');
+      const className = sel && sel.value;
+      if (!className) { showToast('Tiada kelas dipilih untuk dicetak.', 'error'); return; }
+      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+      document.getElementById('print-area').innerHTML = buildClassPrintPageHTML(className, fw);
+      setTimeout(() => window.print(), 100);
+    }
+    function printAllClasses() {
+      const classes = getAllUniqueClasses();
+      if (!classes.length) { showToast('Tiada kelas untuk dicetak.', 'error'); return; }
+      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+      showToast(`Menyediakan ${classes.length} halaman A4 melintang...`, 'info');
+      document.getElementById('print-area').innerHTML = classes.map(c => buildClassPrintPageHTML(c, fw)).join('');
+      setTimeout(() => window.print(), 250);
     }
     function printCurrentTeacher() {
       const teacher = state.teachers.find(t => t.id === state.selectedTeacherId) || state.teachers[0];
