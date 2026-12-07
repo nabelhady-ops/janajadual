@@ -695,6 +695,88 @@
           </div>
         </div>
 
+        <!-- Eksport ke Sistem Relief -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="send" class="w-5 h-5 text-emerald-700"></i>
+              Eksport ke Sistem Relief (CSV)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Hasilkan dua fail CSV dalam format sistem relief, kemudian muat naik di sistem itu. Fail 1: KOD,NAMA,EMEL,PERANAN. Fail 2: HARI,SLOT,KOD_GURU,KELAS,SUBJEK.</p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 text-xs">
+              <label for="relief-day-format" class="font-bold text-slate-700">Format HARI:</label>
+              <select id="relief-day-format" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="nama">Isnin, Selasa, ...</option>
+                <option value="besar">ISNIN, SELASA, ...</option>
+                <option value="nombor">1, 2, 3, 4, 5</option>
+              </select>
+            </div>
+            <button onclick="downloadReliefCSV('kedua')" class="w-full py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Muat Turun Kedua-dua Fail (Guru + Jadual)
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="downloadReliefCSV('guru')" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs">CSV Senarai Guru sahaja</button>
+              <button onclick="downloadReliefCSV('jadual')" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs">CSV Jadual Induk sahaja</button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">KOD guru dijana daripada inisial nama (contoh: Ustaz Ahmad Zaki = AZ) dan disimpan. Anda boleh ubah di Sunting Guru. EMEL dikosongkan. PERANAN diambil daripada medan Peranan guru. SLOT ialah nombor slot dalam hari (1-9).</p>
+          </div>
+        </div>
+
+        <!-- Eksport untuk Sistem Relief -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="repeat" class="w-5 h-5 text-emerald-700"></i>
+              Eksport untuk Sistem Relief (.CSV)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Hasilkan dua fail CSV: Senarai Guru (KOD,NAMA,EMEL,PERANAN) dan Jadual Waktu Induk (HARI,SLOT,KOD_GURU,KELAS,SUBJEK; slot 1-9 setiap hari). KOD ialah nama guru. Muat naik kedua-duanya ke sistem relief.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="block font-bold text-slate-700">Format HARI
+              <select id="relief-hari-format" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
+                <option value="ms">Isnin, Selasa, Rabu, Khamis, Jumaat</option>
+                <option value="MS">ISNIN, SELASA, RABU, KHAMIS, JUMAAT</option>
+                <option value="num">1, 2, 3, 4, 5 (1 = Isnin)</option>
+                <option value="en">Monday, Tuesday, Wednesday, Thursday, Friday</option>
+              </select>
+            </label>
+            <label class="block font-bold text-slate-700">PERANAN (untuk semua guru)
+              <input id="relief-peranan" type="text" value="Guru" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button onclick="exportReliefBoth()" class="py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Muat Turun Kedua-dua
+            </button>
+            <button onclick="exportReliefGuru()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs transition-colors">Senarai Guru sahaja</button>
+            <button onclick="exportReliefJadual()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs transition-colors">Jadual Induk sahaja</button>
+          </div>
+          <p class="text-[11px] text-slate-500">Lajur EMEL dibiarkan kosong. KOD guru ialah nama sebenar, dan sama dalam kedua-dua fail.</p>
+        </div>
+
+        <!-- Paparan Guru (baca sahaja) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-emerald-700"></i>
+              Paparan Guru (baca sahaja)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Hasilkan fail berasingan untuk dikongsi dengan guru. Guru hanya taip nama atau kelas untuk melihat, mencetak atau menyimpan jadual sebagai PDF. Fail ini tidak mengandungi sistem penjanaan.</p>
+          </div>
+          <label class="block text-xs font-bold text-slate-700">Kata laluan (pilihan, minimum 6 aksara)
+            <input id="viewer-password" type="text" autocomplete="off" placeholder="Biarkan kosong jika tidak mahu kata laluan" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </label>
+          <button onclick="exportViewerHTML()" class="w-full py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Jana Fail Paparan Guru (.HTML)
+          </button>
+          <p class="text-[11px] text-slate-500">Jana semula fail ini setiap kali jadual berubah; fail lama tidak dikemas kini secara automatik. Fail sentiasa dinamakan <b>paparan.html</b>, jadi pautan guru kekal sama selagi anda gantikan fail lama di tempat hos.</p>
+        </div>
+
         <!-- Sandaran Data (Eksport / Import JSON & Reset) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="border-b border-slate-100 pb-3">
@@ -884,6 +966,10 @@
             <label class="block font-bold text-slate-700 mb-1">Sasaran Waktu/Minggu</label>
             <input id="tm-target" type="number" min="5" max="40" value="24" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Kod guru (untuk sistem relief)</label>
+          <input id="tm-kod" type="text" maxlength="12" placeholder="Kosongkan untuk auto (inisial nama)" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase" />
         </div>
         <div class="pt-2 space-y-2">
           <label class="block font-bold text-slate-700">Tidak tersedia (dihormati semasa jana)</label>
@@ -1735,7 +1821,8 @@
         return { id: idx + 1, name, role: o ? o.role : 'Guru Akademik & Diniah', homeroom: o ? o.homeroom : 'Tiada',
           targetPeriods: 24, slots: {}, ...(o && o.manual ? { manual: true } : {}),
           ...(o && o.unavailableDays && o.unavailableDays.length ? { unavailableDays: o.unavailableDays } : {}),
-          ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {}) };
+          ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {}),
+          ...(o && o.kod ? { kod: o.kod } : {}) };
       });
       const teacherByName = Object.fromEntries(newTeachers.map(t => [t.name, t]));
 
@@ -1923,7 +2010,7 @@
       if (raw.teachers.length > 300) return { ok: false, error: 'Bilangan guru terlalu banyak (maksimum 300).' };
 
       let skippedSlots = 0;
-      const usedIds = new Set(), usedNames = new Set();
+      const usedIds = new Set(), usedNames = new Set(), usedCodes = new Set();
       const teachers = [];
       for (const [i, t] of raw.teachers.entries()) {
         if (!t || typeof t !== 'object') return { ok: false, error: `Guru #${i + 1} tidak sah.` };
@@ -1947,9 +2034,11 @@
         const days = Array.isArray(t.unavailableDays) ? [...new Set(t.unavailableDays.filter(x => Number.isInteger(x) && x >= 0 && x <= 4))] : [];
         const uslots = Array.isArray(t.unavailableSlots) ? [...new Set(t.unavailableSlots.filter(x => Number.isInteger(x) && x >= 1 && x <= 40))].sort((a, b) => a - b) : [];
         const target = int(t.targetPeriods);
+        let kod = str(t.kod, 12).toUpperCase();
+        if (!/^[A-Z0-9_-]+$/.test(kod) || usedCodes.has(kod)) kod = ''; else usedCodes.add(kod);
         teachers.push({ id, name, role: str(t.role, 80, 'Guru Akademik & Diniah') || 'Guru Akademik & Diniah',
           homeroom: str(t.homeroom, 80, 'Tiada') || 'Tiada', targetPeriods: target >= 5 && target <= 40 ? target : 24, slots,
-          ...(t.manual === true ? { manual: true } : {}), ...(days.length ? { unavailableDays: days } : {}), ...(uslots.length ? { unavailableSlots: uslots } : {}) });
+          ...(kod ? { kod } : {}), ...(t.manual === true ? { manual: true } : {}), ...(days.length ? { unavailableDays: days } : {}), ...(uslots.length ? { unavailableSlots: uslots } : {}) });
       }
 
       const allocations = [];
@@ -2503,6 +2592,7 @@
       document.getElementById('tm-target').value = isEdit ? t.targetPeriods : 24;
       document.querySelectorAll('#tm-unavail-days input').forEach(cb => { cb.checked = !!(isEdit && (t.unavailableDays || []).includes(Number(cb.value))); });
       document.getElementById('tm-unavail-slots').value = isEdit ? (t.unavailableSlots || []).join(', ') : '';
+      document.getElementById('tm-kod').value = isEdit ? (t.kod || '') : '';
       document.getElementById('tm-delete-btn').classList.toggle('hidden', !isEdit || state.teachers.length <= 1);
       const m = document.getElementById('teacher-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -2521,6 +2611,9 @@
       const unavailableDays = Array.from(document.querySelectorAll('#tm-unavail-days input:checked')).map(cb => Number(cb.value));
       const unavailableSlots = parseSlotList(document.getElementById('tm-unavail-slots').value);
       if (unavailableSlots === null) { showToast('Format slot tidak sah. Guna contoh: 1-5, 19, 24-28 (1 hingga 40).', 'error'); return; }
+      const kodRaw = document.getElementById('tm-kod').value.trim().toUpperCase();
+      if (kodRaw && !/^[A-Z0-9_-]{1,12}$/.test(kodRaw)) { showToast('Kod guru hanya huruf, nombor, - atau _ (maks 12 aksara).', 'error'); return; }
+      if (kodRaw && state.teachers.some(x => x.id !== Number(idVal) && x.kod === kodRaw)) { showToast('Kod guru itu sudah digunakan oleh guru lain.', 'error'); return; }
 
       if (idVal) {
         const t = state.teachers.find(x => x.id === Number(idVal));
@@ -2531,11 +2624,12 @@
           if (name !== t.name) state.allocations.forEach(a => { if (a.teacher === t.name) a.teacher = name; });
           t.name = name; t.role = role; t.homeroom = homeroom; t.targetPeriods = target;
           t.unavailableDays = unavailableDays; t.unavailableSlots = unavailableSlots;
+          if (kodRaw) t.kod = kodRaw; else delete t.kod;
         }
       } else {
         const newId = state.teachers.reduce((m, x) => Math.max(m, x.id), 0) + 1;
         if (state.teachers.some(x => x.name === name)) { showToast('Nama guru itu sudah wujud.', 'error'); return; }
-        state.teachers.push({ id: newId, name, role, homeroom, targetPeriods: target, slots: {}, manual: true, unavailableDays, unavailableSlots });
+        state.teachers.push({ id: newId, name, role, homeroom, targetPeriods: target, slots: {}, manual: true, unavailableDays, unavailableSlots, ...(kodRaw ? { kod: kodRaw } : {}) });
         state.selectedTeacherId = newId;
       }
       saveState(); closeTeacherModal(); renderAll();
@@ -2578,6 +2672,403 @@
       reader.readAsDataURL(file);
     }
     function removeLogo() { state.settings.logoDataUrl = ''; saveState(); renderAll(); showToast('Logo dibuang.', 'info'); }
+
+    // =========================================================================
+    // EKSPORT KE SISTEM RELIEF (2 fail CSV)
+    //   Senarai Guru : KOD,NAMA,EMEL,PERANAN
+    //   Jadual Induk : HARI,SLOT,KOD_GURU,KELAS,SUBJEK   (SLOT 1-9 dalam hari)
+    // =========================================================================
+    const RELIEF_DAY_LABELS = {
+      nama:   ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'],
+      besar:  ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT'],
+      nombor: ['1', '2', '3', '4', '5']
+    };
+    const RELIEF_NAME_SKIP = new Set(['USTAZ', 'USTAZAH', 'CIKGU', 'TUAN', 'PUAN', 'ENCIK', 'CIK', 'HJ', 'HJH', 'HAJI', 'HAJAH', 'DR', 'BIN', 'BINTI', 'BT', 'BTE', 'B']);
+
+    function deriveTeacherCode(name) {
+      const words = String(name || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(w => w && !RELIEF_NAME_SKIP.has(w));
+      return (words.map(w => w[0]).join('').slice(0, 4)) || 'G';
+    }
+    // Pastikan setiap guru ada kod unik (disimpan supaya tidak berubah)
+    function ensureTeacherCodes() {
+      const used = new Set(state.teachers.filter(t => t.kod).map(t => t.kod));
+      let changed = false;
+      state.teachers.forEach(t => {
+        if (t.kod) return;
+        const base = deriveTeacherCode(t.name);
+        let code = base, n = 2;
+        while (used.has(code)) code = base + (n++);
+        t.kod = code; used.add(code); changed = true;
+      });
+      if (changed) saveState();
+    }
+    function csvCell(v) {
+      const s = String(v ?? '');
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function csvLine(arr) { return arr.map(csvCell).join(','); }
+
+    function buildReliefTeachersCSV() {
+      ensureTeacherCodes();
+      const lines = ['KOD,NAMA,EMEL,PERANAN'];
+      state.teachers.forEach(t => lines.push(csvLine([t.kod, t.name, '', t.role || 'Guru'])));
+      return lines.join('\r\n') + '\r\n';
+    }
+    function buildReliefTimetableCSV(dayFormat) {
+      ensureTeacherCodes();
+      const labels = RELIEF_DAY_LABELS[dayFormat] || RELIEF_DAY_LABELS.nama;
+      const dayFirst = {};
+      for (let s = 1; s <= 40; s++) { const d = SLOT_DAY_MAP[s]; if (dayFirst[d] === undefined) dayFirst[d] = s; }
+      const rows = [];
+      state.teachers.forEach(t => Object.entries(t.slots || {}).forEach(([k, d]) => {
+        const s = Number(k), day = SLOT_DAY_MAP[s];
+        if (day === undefined || !d) return;
+        rows.push({ day, slot: s - dayFirst[day] + 1, kod: t.kod, kelas: d.className, subjek: d.subject });
+      }));
+      rows.sort((a, b) => a.day - b.day || a.slot - b.slot || a.kod.localeCompare(b.kod));
+      const lines = ['HARI,SLOT,KOD_GURU,KELAS,SUBJEK'];
+      rows.forEach(r => lines.push(csvLine([labels[r.day], r.slot, r.kod, r.kelas, r.subjek])));
+      return { text: lines.join('\r\n') + '\r\n', count: rows.length };
+    }
+    function downloadTextFile(filename, text, mime) {
+      const blob = new Blob(['\uFEFF' + text], { type: mime || 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    function downloadReliefCSV(which) {
+      if (!state.teachers || state.teachers.length === 0) { showToast('Tiada data guru untuk dieksport.', 'error'); return; }
+      const fmt = document.getElementById('relief-day-format')?.value || 'nama';
+      if (which === 'guru' || which === 'kedua') {
+        downloadTextFile('Relief_Senarai_Guru.csv', buildReliefTeachersCSV());
+      }
+      if (which === 'jadual' || which === 'kedua') {
+        const run = () => { const r = buildReliefTimetableCSV(fmt); downloadTextFile('Relief_Jadual_Waktu_Induk.csv', r.text); return r.count; };
+        if (which === 'kedua') setTimeout(run, 700); else run();
+      }
+      const total = state.teachers.reduce((n, t) => n + Object.keys(t.slots || {}).length, 0);
+      showToast(which === 'guru' ? `CSV Senarai Guru dimuat turun (${state.teachers.length} guru).`
+        : which === 'jadual' ? `CSV Jadual Waktu Induk dimuat turun (${total} slot).`
+        : `2 fail CSV dimuat turun: ${state.teachers.length} guru, ${total} slot. Jika hanya satu fail muncul, benarkan muat turun berganda atau klik butang kedua secara berasingan.`, 'success');
+    }
+
+    // =========================================================================
+    // EKSPORT UNTUK SISTEM RELIEF (CSV)
+    // =========================================================================
+    function csvField(v) {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    function csvLine(arr) { return arr.map(csvField).join(','); }
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    // KOD guru ialah nama sebenar (tiada kod dijana), supaya mudah dikesan dalam sistem relief
+    function reliefTeacherCode(t) { return String(t.name || '').trim(); }
+    function reliefDayLabel(dayIdx) {
+      const fmt = document.getElementById('relief-hari-format')?.value || 'ms';
+      const ms = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+      const en = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+      if (fmt === 'MS') return ms[dayIdx].toUpperCase();
+      if (fmt === 'en') return en[dayIdx];
+      if (fmt === 'num') return String(dayIdx + 1);
+      return ms[dayIdx];
+    }
+    function buildReliefGuruCSV() {
+      const peranan = (document.getElementById('relief-peranan')?.value || '').trim() || 'Guru';
+      const lines = [csvLine(['KOD', 'NAMA', 'EMEL', 'PERANAN'])];
+      state.teachers.forEach(t => lines.push(csvLine([reliefTeacherCode(t), t.name, '', peranan])));
+      return { text: lines.join('\n') + '\n', count: state.teachers.length };
+    }
+    function buildReliefJadualCSV() {
+      const dayStart = {};
+      for (let s = 1; s <= 40; s++) { const d = SLOT_DAY_MAP[s]; if (dayStart[d] === undefined) dayStart[d] = s; }
+      const rows = [];
+      state.teachers.forEach(t => Object.entries(t.slots || {}).forEach(([k, d]) => {
+        const s = Number(k);
+        if (!(s >= 1 && s <= 40) || !d || !d.className || !d.subject) return;
+        const day = SLOT_DAY_MAP[s];
+        rows.push({ day, slot: s - dayStart[day] + 1, kod: reliefTeacherCode(t), kelas: d.className, subjek: d.subject });
+      }));
+      rows.sort((a, b) => a.day - b.day || a.slot - b.slot || a.kod.localeCompare(b.kod));
+      const lines = [csvLine(['HARI', 'SLOT', 'KOD_GURU', 'KELAS', 'SUBJEK'])];
+      rows.forEach(r => lines.push(csvLine([reliefDayLabel(r.day), r.slot, r.kod, r.kelas, r.subjek])));
+      return { text: lines.join('\n') + '\n', count: rows.length };
+    }
+    function reliefReady() {
+      if (!state.teachers || state.teachers.length === 0) { showToast('Tiada data guru untuk dieksport.', 'error'); return false; }
+      const filled = state.teachers.reduce((n, t) => n + Object.keys(t.slots || {}).length, 0);
+      if (filled === 0) { showToast('Jadual masih kosong. Jana jadual dahulu sebelum eksport ke sistem relief.', 'error'); return false; }
+      return true;
+    }
+    function exportReliefGuru() {
+      if (!reliefReady()) return;
+      const r = buildReliefGuruCSV();
+      downloadTextFile('relief_senarai_guru.csv', r.text);
+      showToast(`Senarai guru dimuat turun (${r.count} guru).`, 'success');
+    }
+    function exportReliefJadual() {
+      if (!reliefReady()) return;
+      const r = buildReliefJadualCSV();
+      downloadTextFile('relief_jadual_induk.csv', r.text);
+      showToast(`Jadual induk dimuat turun (${r.count} baris).`, 'success');
+    }
+    function exportReliefBoth() {
+      if (!reliefReady()) return;
+      const g = buildReliefGuruCSV(), j = buildReliefJadualCSV();
+      downloadTextFile('relief_senarai_guru.csv', g.text);
+      setTimeout(() => downloadTextFile('relief_jadual_induk.csv', j.text), 500);
+      showToast(`Dimuat turun: ${g.count} guru dan ${j.count} baris jadual. Jika hanya satu fail diterima, benarkan muat turun berbilang fail dalam pelayar.`, 'success');
+    }
+
+    // =========================================================================
+    // PAPARAN GURU (fail berasingan, baca sahaja, tanpa kod penjana)
+    // =========================================================================
+    // Fungsi ini disuntik ke dalam fail paparan dan dijalankan di sana sahaja.
+    function viewerMain() {
+      const $ = (id) => document.getElementById(id);
+      const payload = JSON.parse($('viewer-data').textContent);
+      let kind = 'guru', selected = null;
+
+      const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      async function decryptPayload(pw) {
+        const enc = new TextEncoder();
+        const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+        const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(payload.salt), iterations: payload.iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(payload.iv) }, key, b64(payload.ct));
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
+      const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const matches = (name, q) => { const n = norm(name); return norm(q).split(' ').every((tok) => n.includes(tok)); };
+      const classNames = () => {
+        const set = new Set();
+        state.teachers.forEach((t) => Object.values(t.slots).forEach((d) => { if (d.className) set.add(d.className); }));
+        return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      };
+      const fw = () => (state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN);
+
+      function renderResults() {
+        const box = $('v-results');
+        const q = $('v-search').value;
+        if (!norm(q)) { box.innerHTML = ''; return; }
+        const names = kind === 'guru' ? state.teachers.map((t) => t.name) : classNames();
+        const list = names.filter((n) => matches(n, q)).slice(0, 8);
+        box.innerHTML = list.length
+          ? list.map((n) => `<button type="button" data-name="${esc(n)}" class="v-pick w-full text-left px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 font-semibold text-sm text-slate-800">${esc(n)}</button>`).join('')
+          : '<div class="px-3 py-2.5 text-sm text-slate-500">Tiada padanan. Semak ejaan nama atau kelas.</div>';
+        box.querySelectorAll('.v-pick').forEach((b) => { b.onclick = () => select(b.getAttribute('data-name')); });
+      }
+      function select(name) {
+        selected = name;
+        $('v-results').innerHTML = '';
+        $('v-search').value = name;
+        renderTimetable();
+      }
+      function renderTimetable() {
+        const out = $('v-output');
+        if (!selected) { out.innerHTML = ''; return; }
+        let slots, conflicts = {}, title, sub, filled;
+        if (kind === 'guru') {
+          const t = state.teachers.find((x) => x.name === selected);
+          if (!t) { out.innerHTML = ''; return; }
+          slots = t.slots; title = t.name; filled = Object.keys(slots).length;
+          sub = esc(t.role || '') + (t.homeroom && t.homeroom !== 'Tiada' ? ' • Guru Kelas: ' + esc(t.homeroom) : '');
+        } else {
+          const c = collectClassSlots(selected);
+          slots = c.classSlots; conflicts = c.classConflicts; title = selected; filled = c.filledCount;
+          const hr = state.teachers.find((t) => t.homeroom === selected);
+          sub = hr ? 'Guru Kelas: ' + esc(hr.name) : '';
+        }
+        const dp = detectDoublePeriodSlots(slots).dpSlots;
+        out.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+              <div>
+                <div class="text-base sm:text-lg font-extrabold text-slate-900">${esc(title)}</div>
+                <div class="text-xs text-slate-500">${sub} • ${filled} slot • ${state.mode === 'biasa' ? 'Mod Biasa' : 'Mod Ramadan'}</div>
+              </div>
+              <button id="v-print" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs shadow-sm">Cetak / Simpan PDF</button>
+            </div>
+            <div class="overflow-x-auto p-2">${buildTimetableHTML(fw(), slots, conflicts, dp, false, false)}</div>
+            <div class="px-4 py-3 text-[11px] text-slate-500 border-t border-slate-100">Untuk PDF: tekan "Cetak / Simpan PDF", kemudian pilih "Save as PDF" sebagai pencetak. Pilih orientasi Landscape dan hidupkan "Background graphics".</div>
+          </div>`;
+        $('v-print').onclick = doPrint;
+      }
+      function doPrint() {
+        if (!selected) return;
+        const pa = $('print-area');
+        const oldTitle = document.title;
+        if (kind === 'guru') {
+          const t = state.teachers.find((x) => x.name === selected);
+          if (!t) return;
+          pa.innerHTML = buildPrintPageHTML(t, fw());
+        } else {
+          pa.innerHTML = buildClassPrintPageHTML(selected, fw());
+        }
+        document.title = 'Jadual ' + selected;
+        window.addEventListener('afterprint', () => { document.title = oldTitle; }, { once: true });
+        setTimeout(() => window.print(), 100);
+      }
+      function setKind(k) {
+        kind = k; selected = null;
+        $('v-search').value = '';
+        $('v-search').placeholder = k === 'guru' ? 'Taip nama guru...' : 'Taip nama kelas (cth: 4 Abu Bakar)...';
+        $('v-tab-guru').className = 'v-tab ' + (k === 'guru' ? 'v-on' : 'v-off');
+        $('v-tab-kelas').className = 'v-tab ' + (k === 'kelas' ? 'v-on' : 'v-off');
+        $('v-results').innerHTML = ''; $('v-output').innerHTML = '';
+        $('v-search').focus();
+      }
+      function setMode(m) {
+        state.mode = m;
+        $('v-mode-biasa').className = 'v-tab ' + (m === 'biasa' ? 'v-on' : 'v-off');
+        $('v-mode-ramadan').className = 'v-tab ' + (m === 'ramadan' ? 'v-on' : 'v-off');
+        renderTimetable();
+      }
+      function start(data) {
+        state = { mode: data.mode === 'ramadan' ? 'ramadan' : 'biasa', settings: data.settings || {}, teachers: data.teachers || [], allocations: [] };
+        $('v-lock').classList.add('hidden');
+        $('v-main').classList.remove('hidden');
+        $('v-tab-guru').onclick = () => setKind('guru');
+        $('v-tab-kelas').onclick = () => setKind('kelas');
+        $('v-mode-biasa').onclick = () => setMode('biasa');
+        $('v-mode-ramadan').onclick = () => setMode('ramadan');
+        $('v-search').oninput = renderResults;
+        $('v-search').onkeydown = (e) => {
+          if (e.key !== 'Enter') return;
+          const first = document.querySelector('#v-results .v-pick');
+          if (first) select(first.getAttribute('data-name'));
+        };
+        setKind('guru');
+        setMode(state.mode);
+      }
+
+      const meta = payload.meta || {};
+      $('v-school').textContent = meta.schoolName || '';
+      $('v-sub').textContent = 'Jadual Waktu ' + (meta.session || '') + (meta.updatedAt ? ' • Dikemas kini: ' + meta.updatedAt : '');
+      if (payload.enc) {
+        $('v-lock').classList.remove('hidden');
+        $('v-lock-form').onsubmit = async (e) => {
+          e.preventDefault();
+          const err = $('v-lock-err');
+          err.textContent = '';
+          if (!(window.crypto && crypto.subtle)) { err.textContent = 'Pelayar ini tidak menyokong penyahsulitan. Buka fail melalui pautan https atau gunakan Chrome/Safari terkini.'; return; }
+          try { start(await decryptPayload($('v-pass').value)); }
+          catch (_) { err.textContent = 'Kata laluan salah.'; }
+        };
+      } else {
+        start(payload.data);
+      }
+    }
+
+    function bytesToB64(bytes) {
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+    async function encryptViewerData(text, password) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const iter = 250000;
+      const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text));
+      return { enc: true, iter, salt: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct)) };
+    }
+
+    function buildViewerHTML(payload) {
+      const safeJS = (t) => t.replace(/<\/script/gi, '<\\/script');
+      const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent).join('\n');
+      const twEl = Array.from(document.scripts).find((s) => !s.src && s.textContent.includes('tailwind.config'));
+      const consts = [
+        'const CATEGORY_STYLES = ' + JSON.stringify(CATEGORY_STYLES) + ';',
+        'const SLOT_DAY_MAP = ' + JSON.stringify(SLOT_DAY_MAP) + ';',
+        'const ADJACENT_PAIRS_BIASA = ' + JSON.stringify(ADJACENT_PAIRS_BIASA) + ';',
+        'const ADJACENT_PAIRS_BOTH = ' + JSON.stringify(ADJACENT_PAIRS_BOTH) + ';',
+        'const FRAMEWORK_BIASA = ' + JSON.stringify(FRAMEWORK_BIASA) + ';',
+        'const FRAMEWORK_RAMADAN = ' + JSON.stringify(FRAMEWORK_RAMADAN) + ';',
+        'let viewUnavail = null;',
+        'let state = { mode: "biasa", settings: {}, teachers: [], allocations: [] };',
+        'const esc = ' + esc.toString() + ';'
+      ].join('\n');
+      const fns = [detectCategory, detectDoublePeriodSlots, collectClassSlots, buildTimetableHTML, buildPrintPageHTML, buildClassPrintPageHTML]
+        .map((f) => f.toString()).join('\n\n');
+      const data = JSON.stringify(payload).replace(/</g, '\\u003c');
+      return [
+        '<!DOCTYPE html>',
+        '<html lang="ms"><head><meta charset="UTF-8" />',
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+        '<title>Jadual Waktu ' + esc(payload.meta.schoolName || '') + '</title>',
+        '<script src="https://cdn.tailwindcss.com/3.4.17"><\/script>',
+        '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">',
+        twEl ? '<script>' + safeJS(twEl.textContent) + '<\/script>' : '',
+        '<style>' + css + '\n.v-tab{padding:.5rem .9rem;border-radius:.75rem;font-weight:700;font-size:.8rem;border:1px solid #cbd5e1}',
+        '.v-on{background:#065f46;color:#fff;border-color:#065f46}.v-off{background:#fff;color:#334155}</style>',
+        '</head><body class="min-h-screen bg-slate-50 font-sans">',
+        '<div id="app-shell" class="no-print min-h-screen">',
+        '<header class="bg-emerald-800 text-white px-4 py-4"><div class="max-w-5xl mx-auto">',
+        '<div id="v-school" class="text-lg font-extrabold uppercase"></div><div id="v-sub" class="text-xs text-emerald-100 mt-0.5"></div></div></header>',
+        '<main class="max-w-5xl mx-auto p-3 space-y-3">',
+        '<div id="v-lock" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-md mx-auto space-y-3">',
+        '<div class="font-extrabold text-slate-900">Masukkan kata laluan</div>',
+        '<form id="v-lock-form" class="space-y-2"><input id="v-pass" type="password" autocomplete="off" placeholder="Kata laluan" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />',
+        '<button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm">Buka Jadual</button>',
+        '<div id="v-lock-err" class="text-xs font-bold text-red-600"></div></form></div>',
+        '<div id="v-main" class="hidden space-y-3">',
+        '<div class="flex flex-wrap gap-2"><button id="v-tab-guru" type="button" class="v-tab v-on">Jadual Guru</button><button id="v-tab-kelas" type="button" class="v-tab v-off">Jadual Kelas</button>',
+        '<span class="flex-1"></span><button id="v-mode-biasa" type="button" class="v-tab v-on">Mod Biasa</button><button id="v-mode-ramadan" type="button" class="v-tab v-off">Mod Ramadan</button></div>',
+        '<input id="v-search" type="text" autocomplete="off" placeholder="Taip nama guru..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />',
+        '<div id="v-results" class="space-y-1.5"></div><div id="v-output"></div></div>',
+        '</main></div><div id="print-area" class="hidden"></div>',
+        '<script id="viewer-data" type="application/json">' + data + '<\/script>',
+        '<script>' + safeJS(consts + '\n' + fns + '\n(' + viewerMain.toString() + ')();') + '<\/script>',
+        '</body></html>'
+      ].join('\n');
+    }
+
+    async function exportViewerHTML() {
+      if (!state.teachers || state.teachers.length === 0 || state.teachers.every((t) => Object.keys(t.slots || {}).length === 0)) {
+        showToast('Jadual masih kosong. Jana jadual dahulu sebelum menghasilkan fail paparan guru.', 'error'); return;
+      }
+      const password = (document.getElementById('viewer-password')?.value || '').trim();
+      if (password && password.length < 6) { showToast('Kata laluan terlalu pendek (minimum 6 aksara).', 'error'); return; }
+      const s = state.settings;
+      const data = {
+        mode: state.mode,
+        settings: { schoolName: s.schoolName, session: s.session, prepName: s.prepName, prepTitle: s.prepTitle, apprName: s.apprName, apprTitle: s.apprTitle, logoDataUrl: s.logoDataUrl || '' },
+        teachers: state.teachers.map((t) => ({
+          id: t.id, name: t.name, role: t.role, homeroom: t.homeroom,
+          slots: Object.fromEntries(Object.entries(t.slots || {}).map(([k, d]) => [k, { subject: d.subject, category: d.category, className: d.className, note: d.note || '', isDP: !!d.isDP }]))
+        }))
+      };
+      const meta = { schoolName: s.schoolName, session: s.session, updatedAt: new Date().toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' }) };
+      let payload;
+      try {
+        if (password) {
+          if (!(window.crypto && crypto.subtle)) { showToast('Pelayar ini tidak menyokong penyulitan. Cuba Chrome/Safari terkini, atau kosongkan kata laluan.', 'error'); return; }
+          payload = { meta, ...(await encryptViewerData(JSON.stringify(data), password)) };
+        } else {
+          payload = { meta, enc: false, data };
+        }
+      } catch (e) { showToast('Gagal menyulitkan data: ' + e.message, 'error'); return; }
+      const html = buildViewerHTML(payload);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'paparan.html';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast((password ? 'Fail paparan guru (berkata laluan)' : 'Fail paparan guru') + ' dimuat turun sebagai paparan.html. Muat naik ke tempat hos, gantikan fail lama, kemudian guru tekan Ctrl+F5 atau tarik ke bawah untuk muat semula.', 'success');
+    }
 
     function exportDataJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
