@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistem Penjana Jadual Guru SRITI Al-Mustaqim Gombak</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23065f46'/><text x='16' y='22' font-family='sans-serif' font-size='16' font-weight='bold' fill='%23fcd34d' text-anchor='middle'>S</text></svg>" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Lucide Icons CDN -->
@@ -14,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script>
-    tailwind.config = {
+    if (window.tailwind) tailwind.config = {
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'sans-serif'] },
@@ -61,6 +62,11 @@
     }
     .animate-fade-up { animation: fadeSlideUp 0.25s ease-out forwards; }
 
+    /* Gaya Drag & Drop / Swap Slot */
+    .slot-dragging { opacity: 0.45; }
+    .slot-drop-target { outline: 2px dashed #059669; outline-offset: -2px; background-color: #ecfdf5 !important; }
+    .slot-swap-source { outline: 3px solid #f59e0b; outline-offset: -3px; box-shadow: inset 0 0 0 2px #f59e0b; }
+
     /* Gaya Grid Jadual Rasmi */
     .timetable-table {
       border-collapse: collapse;
@@ -78,7 +84,12 @@
         size: A4 landscape;
         margin: 8mm;
       }
-      body {
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
         background: #ffffff !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -88,8 +99,10 @@
       .print-page {
         page-break-after: always;
         break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
         width: 100%;
-        height: 100%;
+        height: auto;
         box-sizing: border-box;
       }
       .print-page:last-child {
@@ -114,7 +127,7 @@
       <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <!-- Kiri: Logo & Tajuk -->
         <div class="flex items-center gap-3">
-          <button id="btn-toggle-sidebar" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700" title="Senarai Guru">
+          <button id="btn-toggle-sidebar" onclick="toggleMobileSidebar()" class="hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700" title="Senarai Guru">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-900 flex items-center justify-center text-amber-300 shadow-md overflow-hidden shrink-0" id="header-logo-wrap">
@@ -251,7 +264,7 @@
                 <i data-lucide="file-up" class="w-5 h-5"></i>
               </div>
               <div class="text-xs font-extrabold text-slate-800">Klik untuk pilih fail CSV atau seret fail ke sini</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Menyokong fail .csv yang diedit menggunakan Excel atau Google Sheets</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Menyokong fail .csv (pemisah koma / koma bertitik) daripada Excel atau Google Sheets</div>
             </div>
 
             <!-- Kotak Tampal Terus (Copy-Paste Excel/Sheets) -->
@@ -263,10 +276,10 @@
                 </label>
                 <button onclick="document.getElementById('paste-data-area').value=''" class="text-[11px] text-slate-400 hover:text-red-600 font-semibold">Kosongkan Kotak</button>
               </div>
-              <textarea id="paste-data-area" rows="4" placeholder="Tampal baris data di sini (pemisah Koma atau Tab dikesan automatik)...&#10;Contoh:&#10;Ustaz Ahmad Faiz	4 Abu Bakar	Matematik	Teras	5	Auto	&#10;Ustazah Nurul Izzah	4 Abu Bakar	Bahasa Arab	Diniah	4	Auto	"
+              <textarea id="paste-data-area" rows="4" placeholder="Tampal baris data di sini (pemisah Koma, Koma Bertitik atau Tab dikesan automatik)...&#10;Contoh:&#10;Ustaz Ahmad Faiz	4 Abu Bakar	Matematik	Teras	5	Auto	&#10;Ustazah Nurul Izzah	4 Abu Bakar	Bahasa Arab	Diniah	4	Auto	"
                 class="w-full p-3 text-xs font-mono rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"></textarea>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-500">Tip: Jika kolum <b>Kategori</b> dikosongkan, sistem akan mengesan Teras / Diniah / Elektif secara automatik.</span>
+                <span class="text-[11px] text-slate-500">Tip: Baris guru/kelas/subjek sama digabung automatik &amp; kategori dikesan jika kosong.</span>
                 <div class="flex items-center gap-2">
                   <button onclick="parsePastedData(true)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors">
                     Tambah ke Senarai
@@ -322,7 +335,7 @@
                   <span>Agih hari sekata (elak subjek sama berulang hari sama)</span>
                 </label>
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
-                  <input id="gen-opt-room-cap" type="number" min="0" max="20" value="0" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input id="gen-opt-room-cap" type="number" min="0" max="20" value="0" onchange="onRoomCapChanged()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                   <span>Kapasiti serentak bilik khas (0 = abaikan semakan bilik)</span>
                 </label>
               </div>
@@ -425,7 +438,7 @@
       <section id="tab-individu" class="hidden flex-col lg:flex-row gap-4 animate-fade-up">
 
         <!-- Sidebar Senarai Guru -->
-        <aside id="teacher-sidebar" class="hidden lg:flex flex-col w-full lg:w-80 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden h-[calc(100vh-155px)] sticky top-[128px]">
+        <aside id="teacher-sidebar" class="hidden lg:flex flex-col w-full lg:w-80 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-h-[60vh] lg:max-h-none lg:h-[calc(100vh-155px)] lg:sticky lg:top-[128px]">
           <div class="p-3.5 border-b border-slate-100 bg-slate-50/70 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -495,6 +508,9 @@
               </div>
 
               <div class="flex items-center gap-1 ml-auto md:ml-0">
+                <button id="btn-undo" onclick="performUndo()" disabled class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-slate-700 transition-colors" title="Buat Asal (Undo / Ctrl+Z)">
+                  <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
                 <button onclick="navigateTeacher(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors" title="Guru Sebelumnya">
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 </button>
@@ -511,6 +527,15 @@
             </div>
           </div>
 
+          <!-- Bar Indikator Mod Tukar Slot (Swap) -->
+          <div id="swap-mode-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-950 animate-fade-up">
+            <div class="flex items-center gap-2 font-bold">
+              <i data-lucide="arrow-left-right" class="w-4 h-4 text-amber-600"></i>
+              <span id="swap-mode-text">Mod Tukar Slot Aktif: Klik mana-mana kotak slot (1–40) untuk menukar kedudukan.</span>
+            </div>
+            <button onclick="cancelSwapMode()" class="px-3 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 font-extrabold text-amber-950">Batal</button>
+          </div>
+
           <!-- Paparan Kerangka Jadual Rasmi Interaktif -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-5 py-3.5 bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -524,7 +549,7 @@
               </div>
               <div class="flex items-center gap-2 text-xs text-emerald-100 bg-white/10 px-3 py-1.5 rounded-xl">
                 <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-amber-300"></i>
-                <span>Klik mana-mana kotak Slot 1–40 untuk sunting</span>
+                <span>Klik untuk sunting • Seret &amp; lepas (drag) untuk tukar slot</span>
               </div>
             </div>
 
@@ -543,6 +568,7 @@
                 <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">Diniah (BA, Feqah, Tauhid, dll)</span>
                 <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-300">Elektif (RBT, PSV, Sejarah, dll)</span>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400 text-slate-950">2x = Double Period</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-700 border border-red-300">! = Konflik</span>
               </div>
               <div class="text-[11px] text-slate-500 font-medium">
                 Simpanan automatik aktif.
@@ -576,7 +602,7 @@
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                   <th class="py-3 px-4 w-12">Bil</th>
                   <th class="py-3 px-4">Nama Guru & Jawatan</th>
-                  <th class="py-3 px-4 w-44">Beban Waktu</th>
+                  <th class="py-3 px-4 w-48">Beban Waktu</th>
                   <th class="py-3 px-4 text-center">Blok 2x (DP)</th>
                   <th class="py-3 px-4">Pecahan Subjek</th>
                   <th class="py-3 px-4 text-center">Status</th>
@@ -599,9 +625,9 @@
               <i data-lucide="school" class="w-5 h-5 text-emerald-700"></i>
               Semakan Jadual Kelas (Gabungan Semua Guru)
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Paparan jadual lengkap mengikut kelas, menunjukkan guru mengajar, kategori subjek, dan lencana Double Period (2x).</p>
+            <p class="text-xs text-slate-500 mt-0.5">Paparan jadual lengkap mengikut kelas. Klik mana-mana slot untuk menyunting atau menambah guru mengajar secara terus.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <label for="class-selector" class="text-xs font-bold text-slate-700">Pilih Kelas:</label>
             <select id="class-selector" onchange="renderClassTimetableTab()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <!-- Dijana oleh JS -->
@@ -680,7 +706,7 @@
 
             <!-- Muat Naik Logo Sekolah -->
             <div class="pt-2">
-              <label class="block font-bold text-slate-700 mb-1">Logo Rasmi Sekolah (PNG/JPG)</label>
+              <label class="block font-bold text-slate-700 mb-1">Logo Rasmi Sekolah (PNG/JPG — dikecilkan automatik)</label>
               <div class="flex items-center gap-3">
                 <input id="set-logo-file" type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
                 <button onclick="removeLogo()" class="text-xs text-red-600 hover:underline font-semibold">Buang Logo</button>
@@ -695,44 +721,14 @@
           </div>
         </div>
 
-        <!-- Eksport ke Sistem Relief -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div class="border-b border-slate-100 pb-3">
-            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <i data-lucide="send" class="w-5 h-5 text-emerald-700"></i>
-              Eksport ke Sistem Relief (CSV)
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Hasilkan dua fail CSV dalam format sistem relief, kemudian muat naik di sistem itu. Fail 1: KOD,NAMA,EMEL,PERANAN. Fail 2: HARI,SLOT,KOD_GURU,KELAS,SUBJEK.</p>
-          </div>
-          <div class="space-y-3">
-            <div class="flex items-center gap-2 text-xs">
-              <label for="relief-day-format" class="font-bold text-slate-700">Format HARI:</label>
-              <select id="relief-day-format" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
-                <option value="nama">Isnin, Selasa, ...</option>
-                <option value="besar">ISNIN, SELASA, ...</option>
-                <option value="nombor">1, 2, 3, 4, 5</option>
-              </select>
-            </div>
-            <button onclick="downloadReliefCSV('kedua')" class="w-full py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              Muat Turun Kedua-dua Fail (Guru + Jadual)
-            </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="downloadReliefCSV('guru')" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs">CSV Senarai Guru sahaja</button>
-              <button onclick="downloadReliefCSV('jadual')" class="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs">CSV Jadual Induk sahaja</button>
-            </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">KOD guru dijana daripada inisial nama (contoh: Ustaz Ahmad Zaki = AZ) dan disimpan. Anda boleh ubah di Sunting Guru. EMEL dikosongkan. PERANAN diambil daripada medan Peranan guru. SLOT ialah nombor slot dalam hari (1-9).</p>
-          </div>
-        </div>
-
-        <!-- Eksport untuk Sistem Relief -->
+        <!-- Eksport untuk Sistem Relief (SATU KAD TUNGGAL - KOD = NAMA PENUH GURU) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="border-b border-slate-100 pb-3">
             <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
               <i data-lucide="repeat" class="w-5 h-5 text-emerald-700"></i>
               Eksport untuk Sistem Relief (.CSV)
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Hasilkan dua fail CSV: Senarai Guru (KOD,NAMA,EMEL,PERANAN) dan Jadual Waktu Induk (HARI,SLOT,KOD_GURU,KELAS,SUBJEK; slot 1-9 setiap hari). KOD ialah nama guru. Muat naik kedua-duanya ke sistem relief.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Hasilkan dua fail CSV berformat UTF-8 BOM untuk Microsoft Excel dan sistem relief: Senarai Guru (<code>KOD,NAMA,EMEL,PERANAN</code>) dan Jadual Waktu Induk (<code>HARI,SLOT,KOD_GURU,KELAS,SUBJEK</code>). Nilai <code>KOD</code> menggunakan <b>nama penuh guru</b>.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <label class="block font-bold text-slate-700">Format HARI
@@ -743,8 +739,17 @@
                 <option value="en">Monday, Tuesday, Wednesday, Thursday, Friday</option>
               </select>
             </label>
-            <label class="block font-bold text-slate-700">PERANAN (untuk semua guru)
-              <input id="relief-peranan" type="text" value="Guru" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            <label class="block font-bold text-slate-700">PERANAN (kosongkan untuk ikut jawatan guru)
+              <input id="relief-peranan" type="text" value="Guru" placeholder="Guru (kosongkan untuk ikut jawatan)" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+            </label>
+          </div>
+          <div class="text-xs">
+            <label class="block font-bold text-slate-700">Penomboran SLOT dalam Jadual Induk
+              <select id="relief-slot-mode" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
+                <option value="turutan">Turutan PdP Harian (Isnin/Selasa/Khamis: 1–9, Rabu: 1–5, Jumaat: 1–8)</option>
+                <option value="lajur">Selari Waktu Jam Sebenar (Lajur 1–10; Rabu = 2–5 &amp; 10, Jumaat = 1–6 &amp; 9–10)</option>
+                <option value="global">Nombor Slot Global (1–40)</option>
+              </select>
             </label>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -755,7 +760,7 @@
             <button onclick="exportReliefGuru()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs transition-colors">Senarai Guru sahaja</button>
             <button onclick="exportReliefJadual()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs transition-colors">Jadual Induk sahaja</button>
           </div>
-          <p class="text-[11px] text-slate-500">Lajur EMEL dibiarkan kosong. KOD guru ialah nama sebenar, dan sama dalam kedua-dua fail.</p>
+          <p class="text-[11px] text-slate-500">Lajur <code>EMEL</code> dibiarkan kosong. <code>KOD</code> guru dan <code>KOD_GURU</code> menggunakan nama penuh sebenar guru serta seragam dalam kedua-dua fail.</p>
         </div>
 
         <!-- Paparan Guru (baca sahaja) -->
@@ -765,7 +770,7 @@
               <i data-lucide="users" class="w-5 h-5 text-emerald-700"></i>
               Paparan Guru (baca sahaja)
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Hasilkan fail berasingan untuk dikongsi dengan guru. Guru hanya taip nama atau kelas untuk melihat, mencetak atau menyimpan jadual sebagai PDF. Fail ini tidak mengandungi sistem penjanaan.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Hasilkan fail berasingan untuk dikongsi dengan guru. Guru hanya pilih daripada senarai atau taip nama/kelas untuk melihat, mencetak atau menyimpan jadual sebagai PDF. Fail ini tidak mengandungi sistem penjanaan.</p>
           </div>
           <label class="block text-xs font-bold text-slate-700">Kata laluan (pilihan, minimum 6 aksara)
             <input id="viewer-password" type="text" autocomplete="off" placeholder="Biarkan kosong jika tidak mahu kata laluan" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
@@ -796,7 +801,7 @@
             <label class="w-full py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors">
               <i data-lucide="upload" class="w-4 h-4"></i>
               Muat Naik Fail Sandaran (.JSON)
-              <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+              <input id="import-json-file" type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
             </label>
 
             <div class="pt-4 border-t border-slate-100">
@@ -818,8 +823,19 @@
     </main>
   </div>
 
+  <!-- Datalist Cadangan Global -->
+  <datalist id="teacher-suggestions"></datalist>
+  <datalist id="class-suggestions"></datalist>
+  <datalist id="subject-suggestions">
+    <option value="BM"><option value="Bahasa Melayu"><option value="BI"><option value="Bahasa Inggeris">
+    <option value="Matematik"><option value="Sains"><option value="Bahasa Arab"><option value="Feqah">
+    <option value="Tauhid"><option value="Sirah"><option value="Akhlak"><option value="Jawi">
+    <option value="Tajwid"><option value="Al-Quran"><option value="Tasmik"><option value="Hafazan">
+    <option value="RBT"><option value="PSV"><option value="Sejarah"><option value="PJ">
+  </datalist>
+
   <!-- ==================== MODAL TAMBAH BARIS AGIHAN MANUAL ==================== -->
-  <div id="alloc-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div id="alloc-modal" onclick="handleBackdropClose(event, closeAddAllocationModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade-up">
       <div class="px-5 py-3.5 bg-emerald-800 text-white flex items-center justify-between">
         <h3 class="text-sm font-extrabold">Tambah Baris Agihan Guru</h3>
@@ -828,16 +844,16 @@
       <div class="p-5 space-y-3 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">Nama Guru</label>
-          <input id="am-teacher" type="text" placeholder="Contoh: Ustaz Ahmad Faiz" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="am-teacher" list="teacher-suggestions" type="text" placeholder="Contoh: Ustaz Ahmad Faiz" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kelas</label>
-            <input id="am-class" type="text" placeholder="Contoh: 4 Abu Bakar" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="am-class" list="class-suggestions" type="text" placeholder="Contoh: 4 Abu Bakar" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Subjek</label>
-            <input id="am-subject" type="text" placeholder="Contoh: Matematik" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="am-subject" list="subject-suggestions" type="text" placeholder="Contoh: Matematik" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -852,7 +868,7 @@
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Bil. Masa</label>
-            <input id="am-periods" type="number" min="1" max="12" value="4" class="w-full px-2 py-2 rounded-xl border border-slate-300" />
+            <input id="am-periods" type="number" min="1" max="40" value="4" class="w-full px-2 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Double Period</label>
@@ -876,7 +892,7 @@
   </div>
 
   <!-- ==================== MODAL SUNTING SLOT (1-40) ==================== -->
-  <div id="slot-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div id="slot-modal" onclick="handleBackdropClose(event, closeSlotModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade-up">
       <div class="px-5 py-3.5 bg-emerald-800 text-white flex items-center justify-between">
         <div>
@@ -887,16 +903,15 @@
       </div>
 
       <div class="p-5 space-y-3.5 text-xs">
+        <div id="slot-teacher-picker-wrap" class="hidden">
+          <label class="block font-bold text-slate-700 mb-1">Guru Mengajar</label>
+          <select id="slot-teacher-select" onchange="onSlotModalTeacherChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Subjek</label>
-            <input id="slot-subject-input" list="subject-suggestions" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <datalist id="subject-suggestions">
-              <option value="BM"><option value="BI"><option value="Matematik"><option value="Sains">
-              <option value="Bahasa Arab"><option value="Feqah"><option value="Tauhid"><option value="Sirah">
-              <option value="Akhlak"><option value="Jawi"><option value="Tajwid"><option value="Al-Quran">
-              <option value="RBT"><option value="PSV"><option value="Sejarah"><option value="PJ">
-            </datalist>
+            <input id="slot-subject-input" list="subject-suggestions" type="text" oninput="onSlotSubjectInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kategori</label>
@@ -911,12 +926,11 @@
         <div>
           <label class="block font-bold text-slate-700 mb-1">Kelas</label>
           <input id="slot-class-input" list="class-suggestions" type="text" oninput="checkModalConflictPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <datalist id="class-suggestions"></datalist>
         </div>
 
         <div>
           <label class="block font-bold text-slate-700 mb-1">Bilik Khas / Catatan (Pilihan)</label>
-          <input id="slot-note-input" type="text" placeholder="Contoh: Makmal Sains / Surau" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="slot-note-input" type="text" oninput="checkModalConflictPreview()" placeholder="Contoh: Makmal Sains / Surau" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
 
         <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -924,14 +938,20 @@
           <span>🔒 Kunci slot ini (dikekalkan apabila jana semula)</span>
         </label>
 
-        <div id="slot-modal-conflict-warn" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold"></div>
+        <div id="slot-modal-conflict-warn" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold space-y-1"></div>
 
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <button onclick="clearCurrentSlot()" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold flex items-center gap-1.5 transition-colors">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            Kosongkan
-          </button>
-          <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <button onclick="clearCurrentSlot()" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold flex items-center gap-1.5 transition-colors">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Kosongkan
+            </button>
+            <button id="btn-swap-from-modal" onclick="startSwapFromModal()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold flex items-center gap-1.5 transition-colors" title="Tukar kedudukan dengan slot lain">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              Tukar
+            </button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
             <button onclick="closeSlotModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold">Batal</button>
             <button onclick="saveSlotModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm">Simpan</button>
           </div>
@@ -941,7 +961,7 @@
   </div>
 
   <!-- ==================== MODAL TAMBAH / SUNTING GURU ==================== -->
-  <div id="teacher-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div id="teacher-modal" onclick="handleBackdropClose(event, closeTeacherModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-fade-up">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <h3 class="text-sm font-extrabold" id="teacher-modal-title">Maklumat Guru</h3>
@@ -967,10 +987,6 @@
             <input id="tm-target" type="number" min="5" max="40" value="24" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Kod guru (untuk sistem relief)</label>
-          <input id="tm-kod" type="text" maxlength="12" placeholder="Kosongkan untuk auto (inisial nama)" class="w-full px-3 py-2 rounded-xl border border-slate-300 uppercase" />
-        </div>
         <div class="pt-2 space-y-2">
           <label class="block font-bold text-slate-700">Tidak tersedia (dihormati semasa jana)</label>
           <div id="tm-unavail-days" class="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -994,7 +1010,7 @@
   </div>
 
   <!-- ==================== MODAL PENGESAHAN TERSUAI ==================== -->
-  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+  <div id="confirm-modal" onclick="handleBackdropClose(event, closeConfirmModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-5 space-y-4 animate-fade-up">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -1012,6 +1028,22 @@
     </div>
   </div>
 
+  <!-- ==================== OVERLAY KEMAJUAN PENJANAAN ASYNC ==================== -->
+  <div id="generating-overlay" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4 text-center animate-fade-up">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+        <i data-lucide="sparkles" class="w-6 h-6 animate-pulse"></i>
+      </div>
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-900">Sedang Menjana Jadual Pintar...</h3>
+        <p id="gen-progress-text" class="text-xs text-slate-500 mt-1">Mengoptimumkan susunan guru, kelas &amp; Double Period...</p>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="gen-progress-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-150" style="width: 5%"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== NOTIFIKASI TOAST ==================== -->
   <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1024,7 +1056,7 @@
     // =========================================================================
     const STORAGE_KEY = 'sriti_al_mustaqim_jadual_v2_smart';
     const DAY_NAMES = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
-    // Gabungan hari + slot tidak tersedia seorang guru -> Set nombor slot
+
     function getUnavailSet(t) {
       const set = new Set();
       if (!t) return set;
@@ -1032,6 +1064,7 @@
       (t.unavailableSlots || []).forEach(s => { if (s >= 1 && s <= 40) set.add(s); });
       return set;
     }
+
     // "1-5, 19, 24-28" -> [1,2,3,4,5,19,24,...] ; kembalikan null jika format salah
     function parseSlotList(text) {
       const out = new Set();
@@ -1044,17 +1077,18 @@
       }
       return Array.from(out).sort((x, y) => x - y);
     }
+
     let viewUnavail = null; // set sementara untuk paparan jadual guru
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    // Warna kategori: Biru (Teras), Hijau Zamrud (Diniah), Ungu/Amber (Elektif)
+    // Warna kategori: Biru (Teras), Hijau Zamrud (Diniah), Ungu (Elektif)
     const CATEGORY_STYLES = {
       Teras:   { bg: 'bg-sky-100',     text: 'text-sky-950',     border: 'border-sky-300',     hexBg: '#e0f2fe', hexText: '#082f49', badge: 'bg-sky-600 text-white' },
       Diniah:  { bg: 'bg-emerald-100', text: 'text-emerald-950', border: 'border-emerald-300', hexBg: '#d1fae5', hexText: '#022c22', badge: 'bg-emerald-700 text-white' },
       Elektif: { bg: 'bg-purple-100',  text: 'text-purple-950',  border: 'border-purple-300',  hexBg: '#f3e8ff', hexText: '#3b0764', badge: 'bg-purple-600 text-white' }
     };
 
-    // Pengesanan kategori automatik berdasarkan nama/kod subjek
+    // Pengesanan kategori automatik dengan sempadan perkataan untuk kod pendek
     function detectCategory(subjectName, explicitCategory) {
       const exp = (explicitCategory || '').trim().toLowerCase();
       if (exp === 'teras') return 'Teras';
@@ -1062,17 +1096,40 @@
       if (exp === 'elektif') return 'Elektif';
 
       const s = (subjectName || '').trim().toLowerCase();
-      const terasKeys = ['bm', 'bahasa melayu', 'bi', 'bahasa inggeris', 'matematik', 'mt', 'math', 'sains', 'sn', 'science'];
-      if (terasKeys.some(k => s === k || s.includes(k))) return 'Teras';
+      if (!s) return 'Elektif';
 
-      const diniahKeys = [
-        'bahasa arab', 'ba', 'arab', 'feqah', 'fiqh', 'tauhid', 'aqidah', 'akidah',
-        'sirah', 'akhlak', 'jawi', 'tajwid', 'al-quran', 'quran', 'hafazan', 'tahfiz',
-        'ibadah', 'adab', 'tilawah', 'khat', 'hadis', 'tafsir', 'diniyyah', 'diniah'
+      if (/\b(bm|bi|mt|sn|math|maths|sc)\b/i.test(s)) return 'Teras';
+      const terasFull = ['bahasa melayu', 'bahasa inggeris', 'english', 'matematik', 'mathematics', 'sains', 'science'];
+      if (terasFull.some(k => s.includes(k))) return 'Teras';
+
+      if (/\b(ba|pi|pai|pafa|jqaf|j-qaf|aq|hq)\b/i.test(s)) return 'Diniah';
+      const diniahFull = [
+        'bahasa arab', 'arab', 'feqah', 'fiqh', 'fekah', 'tauhid', 'aqidah', 'akidah',
+        'sirah', 'akhlak', 'jawi', 'tajwid', 'al-quran', 'al quran', 'quran', 'hafazan', 'tahfiz',
+        'tasmik', "tasmi'", 'tasmi', 'ibadah', 'adab', 'tilawah', 'tarannum', 'khat', 'hadis', 'hadith',
+        'tafsir', 'fardhu ain', 'fardu ain', 'ulum syariah', 'pendidikan islam', 'diniyyah', 'diniah'
       ];
-      if (diniahKeys.some(k => s === k || s.includes(k))) return 'Diniah';
+      if (diniahFull.some(k => s.includes(k))) return 'Diniah';
 
       return 'Elektif';
+    }
+
+    // Pemendekan nama guru pintar untuk paparan Jadual Kelas
+    function formatTeacherShortName(fullName) {
+      let n = String(fullName || '').trim();
+      if (!n) return '';
+      while (/^(ustazah|ustaz|cikgu|puan|tuan|encik|cik|hj\.?|hjh\.?|haji|hajah|dr\.?)\s+/i.test(n)) {
+        n = n.replace(/^(ustazah|ustaz|cikgu|puan|tuan|encik|cik|hj\.?|hjh\.?|haji|hajah|dr\.?)\s+/i, '');
+      }
+      n = n.replace(/\s+(bin|binti|bt\.?|bte\.?|a\/l|a\/p)\s+.*$/i, '').trim();
+      const parts = n.split(/\s+/).filter(Boolean);
+      if (parts.length <= 2) return parts.join(' ');
+      const commonPrefix = /^(muhammad|mohd\.?|md\.?|ahmad|siti|nur|nor|nurul|abdul|abd\.?|wan|nik|syed|sharifah|tengku)$/i;
+      if (commonPrefix.test(parts[0])) {
+        if (/^(muhammad|mohd\.?|md\.?)$/i.test(parts[0])) return 'M. ' + parts.slice(1, 3).join(' ');
+        return parts.slice(0, 3).join(' ');
+      }
+      return parts.slice(0, 2).join(' ');
     }
 
     // Pemetaan Hari bagi setiap Slot 1..40
@@ -1084,7 +1141,6 @@
     for (let i = 33; i <= 40; i++) SLOT_DAY_MAP[i] = 4; // Jumaat
 
     // Pasangan slot berturut yang sah (tidak rentas AQ / Qailullah / Zohor / Usrah)
-    // Mod Biasa sahaja:
     const ADJACENT_PAIRS_BIASA = [
       [1,2],[2,3],[3,4],[4,5], [6,7],[7,8],[8,9],
       [10,11],[11,12],[12,13],[13,14], [15,16],[16,17],[17,18],
@@ -1092,7 +1148,7 @@
       [24,25],[25,26],[26,27],[27,28], [29,30],[30,31],[31,32],
       [33,34],[34,35],[35,36],[36,37],[37,38], [39,40]
     ];
-    // Kekal berturut di KEDUA-DUA Mod (Biasa & Ramadan) — elak (6-7), (15-16), (29-30), (39-40)
+    // Kekal berturut di KEDUA-DUA Mod (Biasa & Ramadan)
     const ADJACENT_PAIRS_BOTH = [
       [1,2],[2,3],[3,4],[4,5], [7,8],[8,9],
       [10,11],[11,12],[12,13],[13,14], [16,17],[17,18],
@@ -1291,6 +1347,7 @@
       activeTab: 'import',
       selectedTeacherId: 1,
       sidebarFilter: 'semua',
+      dirty: false,
       settings: {
         schoolName: 'SRITI AL-MUSTAQIM GOMBAK',
         session: 'SESI 2026',
@@ -1298,14 +1355,22 @@
         prepTitle: 'PK Akademik & Pentadbiran, SRITI Al-Mustaqim Gombak',
         apprName: 'Mohd Hamzi bin Mohamed Abdul Hanif',
         apprTitle: 'Guru Besar, SRITI Al-Mustaqim Gombak',
-        logoDataUrl: ''
+        logoDataUrl: '',
+        roomCap: 0
       },
       allocations: [], // [{ id, teacher, className, subject, category, periods, dp, room }]
-      teachers: []     // [{ id, name, role, homeroom, targetPeriods, slots: { [1..40]: { subject, category, className, note, isDP } } }]
+      teachers: []     // [{ id, name, role, homeroom, targetPeriods, slots: { [1..40]: { subject, category, className, note, isDP, locked } } }]
     };
 
     let editingSlotNum = null;
+    let slotModalContext = 'individu'; // 'individu' | 'kelas'
+    let slotModalOriginalTeacherId = null;
+    let slotModalTargetClass = '';
     let pendingConfirmAction = null;
+    let undoStack = [];
+    let swapSourceSlot = null;
+    let dragSourceSlot = null;
+    let isGenerating = false;
 
     // =========================================================================
     // 3. MUAT TURUN TEMPLATE CSV & PARSER IMPORT (CSV / EXCEL / SHEETS)
@@ -1314,34 +1379,43 @@
       const csvContent = CSV_TEMPLATE_ROWS.map(row =>
         row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
       ).join('\r\n');
-      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'template_agihan_guru_sriti.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile('template_agihan_guru_sriti.csv', csvContent);
       showToast('Template CSV berjaya dimuat turun!', 'success');
+    }
+
+    function detectDelimiter(sampleLine) {
+      let inQuotes = false;
+      const counts = { '\t': 0, ';': 0, ',': 0 };
+      for (let i = 0; i < sampleLine.length; i++) {
+        const ch = sampleLine[i];
+        if (ch === '"') { inQuotes = !inQuotes; }
+        else if (!inQuotes && counts[ch] !== undefined) { counts[ch]++; }
+      }
+      if (counts['\t'] >= counts[';'] && counts['\t'] >= counts[','] && counts['\t'] > 0) return '\t';
+      if (counts[';'] > counts[',']) return ';';
+      return ',';
     }
 
     function parseDelimitedText(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
       if (lines.length === 0) return [];
 
-      // Kesan pemisah (Tab vs Koma)
-      const firstLine = lines[0];
-      const isTab = (firstLine.split('\t').length > firstLine.split(',').length);
+      const sep = detectDelimiter(lines[0]);
 
       const parseLine = (line) => {
-        if (isTab) return line.split('\t').map(c => c.trim().replace(/^"|"$/g, ''));
-        // Parser CSV asas yang menyokong tanda petik
+        if (sep === '\t') return line.split('\t').map(c => c.trim().replace(/^"|"$/g, ''));
         const res = [];
         let cur = '', inQuotes = false;
         for (let i = 0; i < line.length; i++) {
           const ch = line[i];
-          if (ch === '"') { inQuotes = !inQuotes; }
-          else if (ch === ',' && !inQuotes) { res.push(cur.trim()); cur = ''; }
-          else { cur += ch; }
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else { inQuotes = !inQuotes; }
+          } else if (ch === sep && !inQuotes) {
+            res.push(cur.trim()); cur = '';
+          } else {
+            cur += ch;
+          }
         }
         res.push(cur.trim());
         return res;
@@ -1354,33 +1428,49 @@
         startIdx = 1;
       }
 
+      const validCategories = new Set(['', 'teras', 'diniah', 'diniyyah', 'elektif', 'auto']);
+      const mergeMap = new Map();
+
       for (let i = startIdx; i < lines.length; i++) {
         const cols = parseLine(lines[i]);
         if (cols.length < 3) continue;
-        const teacher = cols[0] || '';
-        const className = cols[1] || '';
-        const subject = cols[2] || '';
+        const teacher = (cols[0] || '').trim();
+        const className = (cols[1] || '').trim();
+        const subject = (cols[2] || '').trim();
         if (!teacher || !className || !subject) continue;
 
-        // Sokong kedua-dua format: 7 kolum (ada Kategori) atau 5 kolum ringkas (Nama, Kelas, Subjek, Bil Masa, Catatan)
         let category = '', periods = 2, dp = 'Auto', room = '';
-        if (cols.length >= 5 && !isNaN(parseInt(cols[4], 10))) {
+        const col3Lower = (cols[3] || '').trim().toLowerCase();
+        const isCol3Int = /^\d+$/.test((cols[3] || '').trim());
+        const isCol4Int = /^\d+$/.test((cols[4] || '').trim());
+        const is7ColFormat = cols.length >= 6 || (cols.length === 5 && validCategories.has(col3Lower) && isCol4Int);
+
+        if (is7ColFormat) {
           category = detectCategory(subject, cols[3]);
-          periods = Math.max(1, Math.min(20, parseInt(cols[4], 10) || 2));
+          periods = Math.max(1, Math.min(40, parseInt(cols[4], 10) || 2));
           const rawDp = (cols[5] || 'Auto').trim().toLowerCase();
-          dp = rawDp === 'ya' || rawDp === 'yes' ? 'Ya' : (rawDp === 'tidak' || rawDp === 'no' ? 'Tidak' : 'Auto');
-          room = cols[6] || '';
+          dp = (rawDp === 'ya' || rawDp === 'yes') ? 'Ya' : ((rawDp === 'tidak' || rawDp === 'no') ? 'Tidak' : 'Auto');
+          room = (cols[6] || '').trim();
         } else {
           category = detectCategory(subject, '');
-          periods = Math.max(1, Math.min(20, parseInt(cols[3], 10) || 2));
+          periods = Math.max(1, Math.min(40, isCol3Int ? parseInt(cols[3], 10) : 2));
           dp = 'Auto';
-          room = cols[4] || '';
+          room = (cols[4] || '').trim();
         }
 
-        rows.push({
-          id: Date.now() + i + Math.random(),
-          teacher, className, subject, category, periods, dp, room
-        });
+        const key = `${teacher.toLowerCase()}|${className.toLowerCase()}|${subject.toLowerCase()}|${room.toLowerCase()}`;
+        if (mergeMap.has(key)) {
+          const existing = mergeMap.get(key);
+          existing.periods = Math.min(40, existing.periods + periods);
+          if (dp === 'Ya') existing.dp = 'Ya';
+        } else {
+          const item = {
+            id: Date.now() + i + Math.random(),
+            teacher, className, subject, category, periods, dp, room
+          };
+          mergeMap.set(key, item);
+          rows.push(item);
+        }
       }
       return rows;
     }
@@ -1426,7 +1516,13 @@
         showToast('Sila tampal data yang sah (sekurang-kurangnya Nama Guru, Kelas, Subjek).', 'error');
         return;
       }
-      state.allocations = append ? [...state.allocations, ...parsed] : parsed;
+      if (append) {
+        const merged = [...state.allocations];
+        parsed.forEach(p => merged.push(p));
+        state.allocations = merged;
+      } else {
+        state.allocations = parsed;
+      }
       document.getElementById('paste-data-area').value = '';
       saveState();
       renderImportTab();
@@ -1447,7 +1543,6 @@
     }
 
     function build50TeachersAllocations() {
-      // Bina agihan realistik untuk 24 kelas x 40 masa = 960 masa diagihkan kepada 50 guru
       const classes = [];
       ['Abu Bakar', 'Umar', 'Uthman', 'Ali'].forEach(st => {
         for (let yr = 1; yr <= 6; yr++) classes.push(`${yr} ${st}`);
@@ -1476,7 +1571,6 @@
 
       classes.forEach((cls, cIdx) => {
         curriculum.forEach((item, sIdx) => {
-          // Pilih guru dengan beban terendah supaya seimbang di kalangan 50 guru
           let bestT = 0;
           let minLoad = Infinity;
           for (let t = 0; t < 50; t++) {
@@ -1508,7 +1602,7 @@
         'Ini akan memuatkan 50 guru merangkumi 24 kelas (960 slot) dan terus menjana jadual tanpa konflik.',
         () => {
           state.allocations = build50TeachersAllocations();
-          runSmartGenerator(true);
+          runSmartGenerator(false, false);
         }
       );
     }
@@ -1516,40 +1610,73 @@
     // =========================================================================
     // 4. ALGORITMA PENJANAAN PINTAR (DOUBLE PERIOD FLEKSIBEL TERAS & DINIAH)
     // =========================================================================
+    const SUBJECT_ALIAS_GROUPS = [
+      ['bm', 'bahasa melayu'],
+      ['bi', 'bahasa inggeris', 'english'],
+      ['mt', 'matematik', 'math', 'maths', 'mathematics'],
+      ['sn', 'sains', 'sc', 'science'],
+      ['ba', 'bahasa arab']
+    ];
+    function normalizeSubjectMatchKey(subj) {
+      const s = String(subj || '').trim().toLowerCase();
+      for (const grp of SUBJECT_ALIAS_GROUPS) {
+        if (grp.includes(s)) return grp[0];
+      }
+      return s;
+    }
+
     function computeDoublePeriodBlocks(alloc, opts) {
       const p = alloc.periods;
       if (p < 2) return 0;
 
-      // Ikut kolum Double Period eksplisit
       if (alloc.dp === 'Tidak') return 0;
       if (alloc.dp === 'Ya') {
         return opts.dpMode === 'maksimum' ? Math.floor(p / 2) : Math.min(2, Math.floor(p / 2));
       }
 
-      // Jika 'Auto'
       if (opts.dpMode === 'single') return 0;
       if (!opts.prioritizeTerasDiniah) return 0;
 
       const isPriority = (alloc.category === 'Teras' || alloc.category === 'Diniah');
-      if (!isPriority) return 0; // Elektif kekal single kecuali ditanda 'Ya'
+      if (!isPriority) return 0;
 
-      if (opts.dpMode === 'maksimum') {
-        return Math.floor(p / 2);
-      }
+      if (opts.dpMode === 'maksimum') return Math.floor(p / 2);
 
-      // Mod Seimbang / Fleksibel (Disyorkan)
-      if (p >= 6) return 2; // Maksimum 2 blok double period + baki single
-      if (p >= 4) return 1; // 1 blok double period + baki single
-      // 2-3 masa: berpeluang 1 blok double period (70% Teras, 55% Diniah) supaya fleksibel & tidak semua jadi double
+      // Mod Seimbang / Fleksibel
+      if (p >= 6) return 2;
+      if (p >= 4) return 1;
       if (p === 3) return (alloc.category === 'Teras' ? 1 : (Math.random() < 0.65 ? 1 : 0));
       if (p === 2) return (alloc.category === 'Teras' ? (Math.random() < 0.65 ? 1 : 0) : (Math.random() < 0.45 ? 1 : 0));
       return 0;
     }
 
-    // =========================================================================
-    // PENYELESAI BAHARU: restart rawak + ejection chain (alih berantai) + skor
-    // =========================================================================
-    function solveOnce(allocs, opts, validPairs, fixedSlots) {
+    // Gabungkan slot berkunci yang berturut menjadi blok size: 2
+    function groupLockedSlots(fixedSlots, validPairs) {
+      const pairSet = new Set(validPairs.map(([a, b]) => `${a}|${b}`));
+      const byGroup = new Map();
+      fixedSlots.forEach(f => {
+        const k = `${f.teacher}|${f.className.toLowerCase()}|${normalizeSubjectMatchKey(f.subject)}`;
+        if (!byGroup.has(k)) byGroup.set(k, []);
+        byGroup.get(k).push(f);
+      });
+      const grouped = [];
+      byGroup.forEach(list => {
+        list.sort((a, b) => a.slot - b.slot);
+        let i = 0;
+        while (i < list.length) {
+          if (i + 1 < list.length && pairSet.has(`${list[i].slot}|${list[i + 1].slot}`)) {
+            grouped.push({ ...list[i], cells: [list[i].slot, list[i + 1].slot], size: 2, isDP: true });
+            i += 2;
+          } else {
+            grouped.push({ ...list[i], cells: [list[i].slot], size: 1 });
+            i += 1;
+          }
+        }
+      });
+      return grouped;
+    }
+
+    function solveOnce(allocs, opts, validPairs, fixedGrouped) {
       const cap = opts.roomCap || 0;
       const unavail = opts.unavailable || {};
       const UNAVAIL = { id: -1, fixed: true, cells: [] };
@@ -1557,15 +1684,28 @@
       const tOcc = new Map(), cOcc = new Map(), rOcc = new Map();
       const dayCS = new Map(), tDay = new Map();
       const log = [];
+      let softScore = 0;
 
       const shuffle = (arr) => {
         const c = arr.slice();
         for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
         return c;
       };
-      const inc = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+      const updateDayCS = (key, delta) => {
+        const oldV = dayCS.get(key) || 0;
+        const newV = oldV + delta;
+        if (oldV > 1) softScore -= (oldV - 1) * 10;
+        if (newV > 1) softScore += (newV - 1) * 10;
+        if (newV === 0) dayCS.delete(key); else dayCS.set(key, newV);
+      };
+      const updateTDay = (key, delta) => {
+        const oldV = tDay.get(key) || 0;
+        const newV = oldV + delta;
+        if (oldV > maxPerDay) softScore -= (oldV - maxPerDay) * 4;
+        if (newV > maxPerDay) softScore += (newV - maxPerDay) * 4;
+        if (newV === 0) tDay.delete(key); else tDay.set(key, newV);
+      };
 
-      // --- Bina tugasan (blok 1 atau 2 masa) ---
       const teacherLoad = {};
       allocs.forEach(a => { teacherLoad[a.teacher] = (teacherLoad[a.teacher] || 0) + a.periods; });
       let nextId = 1;
@@ -1588,25 +1728,25 @@
         t.cells = cells;
         for (const s of cells) {
           tOcc.set(t.teacher + '|' + s, t);
-          cOcc.set(t.className + '|' + s, t);
+          cOcc.set(t.className.toLowerCase() + '|' + s, t);
           if (cap > 0 && t.room) {
-            const k = t.room + '|' + s;
+            const k = t.room.toLowerCase() + '|' + s;
             if (!rOcc.has(k)) rOcc.set(k, new Set());
             rOcc.get(k).add(t);
           }
-          inc(tDay, t.teacher + '|' + SLOT_DAY_MAP[s], 1);
+          updateTDay(t.teacher + '|' + SLOT_DAY_MAP[s], 1);
         }
-        inc(dayCS, t.className + '|' + t.subject + '|' + SLOT_DAY_MAP[cells[0]], 1);
+        updateDayCS(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + SLOT_DAY_MAP[cells[0]], 1);
       };
       const rawUnplace = (t) => {
         const cells = t.cells;
         for (const s of cells) {
           tOcc.delete(t.teacher + '|' + s);
-          cOcc.delete(t.className + '|' + s);
-          if (cap > 0 && t.room) { const st = rOcc.get(t.room + '|' + s); if (st) st.delete(t); }
-          inc(tDay, t.teacher + '|' + SLOT_DAY_MAP[s], -1);
+          cOcc.delete(t.className.toLowerCase() + '|' + s);
+          if (cap > 0 && t.room) { const st = rOcc.get(t.room.toLowerCase() + '|' + s); if (st) st.delete(t); }
+          updateTDay(t.teacher + '|' + SLOT_DAY_MAP[s], -1);
         }
-        inc(dayCS, t.className + '|' + t.subject + '|' + SLOT_DAY_MAP[cells[0]], -1);
+        updateDayCS(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + SLOT_DAY_MAP[cells[0]], -1);
         t.cells = null;
       };
       const place = (t, cells) => { rawPlace(t, cells); log.push([1, t, cells]); };
@@ -1618,16 +1758,27 @@
         }
       };
 
-      const blockersAt = (t, cells) => {
+      const blockersAt = (t, cells, banned) => {
         const bl = new Set();
         const ua = unavail[t.teacher];
         for (const s of cells) {
           if (ua && ua.has(s)) bl.add(UNAVAIL);
           const a = tOcc.get(t.teacher + '|' + s); if (a) bl.add(a);
-          const b = cOcc.get(t.className + '|' + s); if (b) bl.add(b);
+          const b = cOcc.get(t.className.toLowerCase() + '|' + s); if (b) bl.add(b);
           if (cap > 0 && t.room) {
-            const st = rOcc.get(t.room + '|' + s);
-            if (st && st.size >= cap) bl.add(st.values().next().value);
+            const st = rOcc.get(t.room.toLowerCase() + '|' + s);
+            if (st && st.size >= cap) {
+              // Pilih calon tidak berkunci & tidak disekat terlebih dahulu
+              let chosen = null;
+              for (const cand of st) {
+                if (!cand.fixed && (!banned || !banned.has(cand.id))) { chosen = cand; break; }
+              }
+              if (!chosen) {
+                for (const cand of st) { if (!cand.fixed) { chosen = cand; break; } }
+              }
+              if (!chosen) chosen = st.values().next().value;
+              if (chosen) bl.add(chosen);
+            }
           }
         }
         return bl;
@@ -1636,7 +1787,7 @@
       const softCost = (t, cells) => {
         const day = SLOT_DAY_MAP[cells[0]];
         let c = 0;
-        if (opts.spreadDays && (dayCS.get(t.className + '|' + t.subject + '|' + day) || 0) > 0) c += 10;
+        if (opts.spreadDays && (dayCS.get(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + day) || 0) > 0) c += 10;
         const over = (tDay.get(t.teacher + '|' + day) || 0) + t.size - maxPerDay;
         if (over > 0) c += over * 4;
         return c;
@@ -1646,7 +1797,7 @@
         const positions = shuffle(posFor(t.size));
         let best = null, bestCost = Infinity;
         for (const cells of positions) {
-          if (blockersAt(t, cells).size === 0) {
+          if (blockersAt(t, cells, banned).size === 0) {
             const c = softCost(t, cells) + Math.random();
             if (c < bestCost) { bestCost = c; best = cells; }
           }
@@ -1656,7 +1807,7 @@
 
         const cands = [];
         for (const cells of positions) {
-          const bl = blockersAt(t, cells);
+          const bl = blockersAt(t, cells, banned);
           if (bl.size > 0 && bl.size <= 2 && [...bl].every(b => !banned.has(b.id) && !b.fixed)) cands.push({ cells, bl: [...bl] });
         }
         cands.sort((a, b) => a.bl.length - b.bl.length);
@@ -1673,24 +1824,26 @@
         return false;
       };
 
-      // Slot berkunci: diletakkan dahulu, tidak boleh dialih
+      // Slot berkunci diletakkan dahulu
       const fixedTasks = [], lockConflicts = [];
-      (fixedSlots || []).forEach(f => {
-        const ft = { id: nextId++, teacher: f.teacher, className: f.className, subject: f.subject, category: f.category,
-          room: f.room || '', size: 1, cells: null, load: 0, fixed: true, isDP: !!f.isDP };
-        const fbl = blockersAt(ft, [f.slot]); fbl.delete(UNAVAIL);
-        if (fbl.size === 0) { place(ft, [f.slot]); fixedTasks.push(ft); }
+      (fixedGrouped || []).forEach(f => {
+        const ft = {
+          id: nextId++, teacher: f.teacher, className: f.className, subject: f.subject,
+          category: f.category, room: f.room || '', size: f.size, cells: null, load: 0,
+          fixed: true, isDP: !!f.isDP
+        };
+        const fbl = blockersAt(ft, f.cells, null);
+        fbl.delete(UNAVAIL);
+        if (fbl.size === 0) { place(ft, f.cells); fixedTasks.push(ft); }
         else lockConflicts.push(ft);
       });
 
-      // Susun: blok double dahulu, guru beban tinggi dahulu (paling terkekang)
       tasks.forEach(t => { t.key = t.size * 1000 + t.load + Math.random() * 4; });
       tasks.sort((a, b) => b.key - a.key);
 
       let failed = [];
       for (const t of tasks) { if (!tryPlace(t, 1, new Set())) failed.push(t); }
 
-      // Pusingan 2: ejection lebih dalam; blok double yang gagal dipecah kepada 2 single
       const queue = [];
       failed.forEach(t => {
         if (t.size === 2) {
@@ -1701,7 +1854,7 @@
       const unplacedTasks = [];
       for (const t of queue) { if (!tryPlace(t, 3, new Set())) unplacedTasks.push(t); }
 
-      // Fasa penambahbaikan: alih blok ke slot kosong yang kosnya lebih rendah (tidak pernah memburukkan)
+      // Fasa penambahbaikan: alih blok ke slot lebih baik
       const placedNow = tasks.filter(t => t.cells && !t.split && !t.fixed);
       for (let pass = 0; pass < 6; pass++) {
         let moved = 0;
@@ -1710,7 +1863,7 @@
           unplace(t);
           let best = old, bestCost = softCost(t, old);
           for (const cells of shuffle(posFor(t.size))) {
-            if (blockersAt(t, cells).size === 0) {
+            if (blockersAt(t, cells, null).size === 0) {
               const c = softCost(t, cells);
               if (c < bestCost) { bestCost = c; best = cells; }
             }
@@ -1721,33 +1874,27 @@
         if (moved === 0) break;
       }
 
-      // Fasa tukar-ganti: tukar blok bermasalah (ulang hari) dengan blok lain yang sama saiz
-      const softTotal = () => {
-        let f = 0;
-        dayCS.forEach(v => { if (v > 1) f += (v - 1) * 10; });
-        tDay.forEach(v => { if (v > maxPerDay) f += (v - maxPerDay) * 4; });
-        return f;
-      };
+      // Fasa tukar-ganti O(1) menggunakan softScore
       for (let pass = 0; pass < 4; pass++) {
         let improved = 0;
-        const bad = placedNow.filter(t => (dayCS.get(t.className + '|' + t.subject + '|' + SLOT_DAY_MAP[t.cells[0]]) || 0) > 1);
+        const bad = placedNow.filter(t => (dayCS.get(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + SLOT_DAY_MAP[t.cells[0]]) || 0) > 1);
         for (const t of shuffle(bad)) {
           const old = t.cells;
           let done = false;
           for (const cells of shuffle(posFor(t.size))) {
             if (done) break;
             if (cells.some(c => old.includes(c))) continue;
-            const bl = blockersAt(t, cells);
+            const bl = blockersAt(t, cells, null);
             if (bl.size !== 1) continue;
             const b = [...bl][0];
             if (b === t || b.fixed || b.size !== t.size || b.cells.some(c => old.includes(c))) continue;
-            const mark = log.length, f0 = softTotal(), bOld = b.cells;
+            const mark = log.length, f0 = softScore;
             unplace(t); unplace(b);
-            if (blockersAt(t, cells).size === 0) {
+            if (blockersAt(t, cells, null).size === 0) {
               place(t, cells);
-              if (blockersAt(b, old).size === 0) {
+              if (blockersAt(b, old, null).size === 0) {
                 place(b, old);
-                if (softTotal() < f0) { improved++; done = true; continue; }
+                if (softScore < f0) { improved++; done = true; continue; }
               }
             }
             undoTo(mark);
@@ -1756,19 +1903,15 @@
         if (improved === 0) break;
       }
 
-      // Skor akhir
-      let soft = 0;
-      dayCS.forEach(v => { if (v > 1) soft += (v - 1) * 10; });
-      tDay.forEach(v => { if (v > maxPerDay) soft += (v - maxPerDay) * 4; });
       const final = tasks.filter(t => t.cells && !t.split).concat(fixedTasks);
-      return { lockConflicts, tasks: final, unplaced: unplacedTasks, score: unplacedTasks.length * 1000 + soft, soft };
+      return { lockConflicts, tasks: final, unplaced: unplacedTasks, score: unplacedTasks.length * 1000 + softScore, soft: softScore };
     }
 
-    function solveTimetable(allocs, opts, validPairs, maxMs, maxAttempts, fixedSlots) {
+    function solveTimetableSync(allocs, opts, validPairs, maxMs, maxAttempts, fixedGrouped) {
       const t0 = Date.now();
       let best = null, attempts = 0;
       while (attempts < maxAttempts) {
-        const r = solveOnce(allocs, opts, validPairs, fixedSlots);
+        const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
         attempts++;
         if (!best || r.score < best.score) best = r;
         if (best.unplaced.length === 0 && attempts >= 8) break;
@@ -1779,34 +1922,60 @@
       return best;
     }
 
-    function runSmartGenerator(silentToast = false) {
-      if (!state.allocations || state.allocations.length === 0) {
-        showToast('Tiada data agihan untuk dijana. Sila muat naik CSV atau muat data contoh.', 'error');
-        return;
+    async function solveTimetableAsync(allocs, opts, validPairs, maxMs, maxAttempts, fixedGrouped, onProgress) {
+      const t0 = Date.now();
+      let best = null, attempts = 0;
+      while (attempts < maxAttempts) {
+        const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
+        attempts++;
+        if (!best || r.score < best.score) best = r;
+        if (attempts % 3 === 0 || (best.unplaced.length === 0 && attempts >= 8)) {
+          if (onProgress) onProgress(attempts, maxAttempts, best.unplaced.length);
+          await new Promise(res => setTimeout(res, 0));
+        }
+        if (best.unplaced.length === 0 && attempts >= 8) break;
+        if (Date.now() - t0 > maxMs) break;
       }
+      best.attempts = attempts;
+      best.ms = Date.now() - t0;
+      return best;
+    }
 
+    function prepareGenerationContext() {
+      const roomCap = Math.max(0, parseInt(document.getElementById('gen-opt-room-cap')?.value, 10) || state.settings.roomCap || 0);
+      state.settings.roomCap = roomCap;
       const opts = {
         prioritizeTerasDiniah: document.getElementById('gen-opt-prioritize')?.checked ?? true,
         dpMode: document.getElementById('gen-opt-dp-mode')?.value || 'fleksibel',
         keepBothModes: document.getElementById('gen-opt-both-modes')?.checked ?? true,
         spreadDays: document.getElementById('gen-opt-spread-days')?.checked ?? true,
-        roomCap: Math.max(0, parseInt(document.getElementById('gen-opt-room-cap')?.value, 10) || 0),
+        roomCap,
         maxPerDay: 7,
         unavailable: {}
       };
       const validPairs = opts.keepBothModes ? ADJACENT_PAIRS_BOTH : ADJACENT_PAIRS_BIASA;
 
-      // Slot berkunci daripada jadual sedia ada (dikekalkan; tolak daripada agihan yang sepadan)
       const oldByName = Object.fromEntries((state.teachers || []).map(t => [t.name, t]));
       const fixedSlots = [];
       (state.teachers || []).forEach(t => Object.entries(t.slots || {}).forEach(([s, d]) => {
-        if (d && d.locked && d.className) fixedSlots.push({ teacher: t.name, slot: Number(s), className: d.className,
-          subject: d.subject, category: d.category || detectCategory(d.subject, ''), room: d.note || '', isDP: !!d.isDP });
+        if (d && d.locked && d.className) fixedSlots.push({
+          teacher: t.name, slot: Number(s), className: d.className,
+          subject: d.subject, category: d.category || detectCategory(d.subject, ''),
+          room: d.note || '', isDP: !!d.isDP
+        });
       }));
+      const fixedGrouped = groupLockedSlots(fixedSlots, validPairs);
+
       const workAllocs = state.allocations.map(a => ({ ...a }));
       let lockedExtra = 0;
       fixedSlots.forEach(f => {
-        const m = workAllocs.find(a => a.teacher === f.teacher && a.className === f.className && a.subject === f.subject && a.periods > 0);
+        const fSubjKey = normalizeSubjectMatchKey(f.subject);
+        const m = workAllocs.find(a =>
+          a.teacher === f.teacher &&
+          a.className.toLowerCase() === f.className.toLowerCase() &&
+          normalizeSubjectMatchKey(a.subject) === fSubjKey &&
+          a.periods > 0
+        );
         if (m) m.periods--; else lockedExtra++;
       });
       const activeAllocs = workAllocs.filter(a => a.periods > 0);
@@ -1816,24 +1985,38 @@
       (state.teachers || []).forEach(t => { if (t.manual) nameSet.add(t.name); });
       const teacherNames = Array.from(nameSet);
       (state.teachers || []).forEach(t => { const u = getUnavailSet(t); if (u.size) opts.unavailable[t.name] = u; });
+
+      // Kekalkan targetPeriods asal guru (tidak ditimpa)
       const newTeachers = teacherNames.map((name, idx) => {
         const o = oldByName[name];
-        return { id: idx + 1, name, role: o ? o.role : 'Guru Akademik & Diniah', homeroom: o ? o.homeroom : 'Tiada',
-          targetPeriods: 24, slots: {}, ...(o && o.manual ? { manual: true } : {}),
+        return {
+          id: idx + 1, name,
+          role: o ? o.role : 'Guru Akademik & Diniah',
+          homeroom: o ? o.homeroom : 'Tiada',
+          targetPeriods: (o && o.targetPeriods) ? o.targetPeriods : 24,
+          slots: {},
+          ...(o && o.manual ? { manual: true } : {}),
           ...(o && o.unavailableDays && o.unavailableDays.length ? { unavailableDays: o.unavailableDays } : {}),
-          ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {}),
-          ...(o && o.kod ? { kod: o.kod } : {}) };
+          ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {})
+        };
       });
+
+      return { opts, validPairs, activeAllocs, fixedGrouped, newTeachers, lockedExtra };
+    }
+
+    function applyGenerationResult(ctx, best, silentToast) {
+      const { opts, newTeachers, lockedExtra } = ctx;
       const teacherByName = Object.fromEntries(newTeachers.map(t => [t.name, t]));
-
-      // Penyelesai: restart rawak + ejection chain + tukar-ganti (maks ~3 saat)
-      const best = solveTimetable(activeAllocs, opts, validPairs, 3000, 40, fixedSlots);
-
       let placedSlots = 0, dpTerasCount = 0, dpDiniahCount = 0, dpElektifCount = 0;
+
       best.tasks.forEach(t => {
         const tObj = teacherByName[t.teacher];
         t.cells.forEach(s => {
-          tObj.slots[s] = { subject: t.subject, category: t.category, className: t.className, note: t.room || '', isDP: t.fixed ? !!t.isDP : t.size === 2, ...(t.fixed ? { locked: true } : {}) };
+          tObj.slots[s] = {
+            subject: t.subject, category: t.category, className: t.className,
+            note: t.room || '', isDP: t.fixed ? !!t.isDP : t.size === 2,
+            ...(t.fixed ? { locked: true } : {})
+          };
           placedSlots++;
         });
         if (t.size === 2) {
@@ -1842,25 +2025,32 @@
           else dpElektifCount++;
         }
       });
+
       const unplaced = best.unplaced;
-      // Amaran awal: beban guru melebihi slot tersedia
       const warnings = [];
       newTeachers.forEach(t => {
         const avail = 40 - (opts.unavailable[t.name] ? opts.unavailable[t.name].size : 0);
         const load = Object.keys(t.slots).length + unplaced.filter(u => u.teacher === t.name).length;
         if (load > avail) warnings.push(`${t.name}: ${load} masa tetapi hanya ${avail} slot tersedia`);
       });
-      const lockedKept = best.tasks.filter(t => t.fixed).length;
-      const lockedDropped = best.lockConflicts.length;
 
-      newTeachers.forEach(t => { t.targetPeriods = Math.max(12, Object.keys(t.slots).length); });
+      const lockedKept = best.tasks.filter(t => t.fixed).reduce((n, t) => n + t.cells.length, 0);
+      const lockedDropped = best.lockConflicts.reduce((n, t) => n + t.size, 0);
+
       state.teachers = newTeachers;
-      if (newTeachers.length > 0) state.selectedTeacherId = newTeachers[0].id;
+      if (newTeachers.length > 0 && !newTeachers.some(t => t.id === state.selectedTeacherId)) {
+        state.selectedTeacherId = newTeachers[0].id;
+      }
+      undoStack = [];
+      swapSourceSlot = null;
+      state.dirty = false;
       saveState();
 
       const totalRequested = state.allocations.reduce((sum, a) => sum + a.periods, 0) + lockedExtra;
-      state.dirty = false;
-      renderGenerationReport({ warnings, lockedKept, lockedDropped, totalRequested, placedSlots, dpTerasCount, dpDiniahCount, dpElektifCount, unplaced, attempts: best.attempts, ms: best.ms });
+      renderGenerationReport({
+        warnings, lockedKept, lockedDropped, totalRequested, placedSlots,
+        dpTerasCount, dpDiniahCount, dpElektifCount, unplaced, attempts: best.attempts, ms: best.ms
+      });
       renderAll();
 
       if (!silentToast) {
@@ -1871,13 +2061,52 @@
       }
     }
 
+    async function runSmartGenerator(silentToast = false, fastInit = false) {
+      if (!state.allocations || state.allocations.length === 0) {
+        showToast('Tiada data agihan untuk dijana. Sila muat naik CSV atau muat data contoh.', 'error');
+        return;
+      }
+      if (isGenerating) return;
+      isGenerating = true;
+
+      try {
+        const ctx = prepareGenerationContext();
+        if (fastInit) {
+          const best = solveTimetableSync(ctx.activeAllocs, ctx.opts, ctx.validPairs, 450, 12, ctx.fixedGrouped);
+          applyGenerationResult(ctx, best, silentToast);
+        } else {
+          const overlay = document.getElementById('generating-overlay');
+          const bar = document.getElementById('gen-progress-bar');
+          const txt = document.getElementById('gen-progress-text');
+          bar.style.width = '8%';
+          txt.textContent = 'Memulakan carian susunan tanpa konflik...';
+          overlay.classList.remove('hidden'); overlay.classList.add('flex');
+          await new Promise(res => setTimeout(res, 20));
+
+          const best = await solveTimetableAsync(ctx.activeAllocs, ctx.opts, ctx.validPairs, 3000, 40, ctx.fixedGrouped, (att, maxAtt, unp) => {
+            const pct = Math.min(95, Math.max(10, Math.round((att / maxAtt) * 100)));
+            bar.style.width = pct + '%';
+            txt.textContent = `Percubaan ${att}/${maxAtt} • ${unp === 0 ? 'Mengoptimumkan taburan hari...' : unp + ' slot lagi dicari...'}`;
+          });
+
+          bar.style.width = '100%';
+          overlay.classList.add('hidden'); overlay.classList.remove('flex');
+          applyGenerationResult(ctx, best, silentToast);
+        }
+      } finally {
+        isGenerating = false;
+      }
+    }
+
     function requestGenerate() {
       const lockedCount = (state.teachers || []).reduce((n, t) => n + Object.values(t.slots || {}).filter(s => s && s.locked).length, 0);
       if (state.dirty && state.teachers.length > 0) {
         openConfirmModal('Jana semula jadual?',
           `Anda ada suntingan manual yang belum dikunci. Jana semula akan menimpanya. ${lockedCount} slot berkunci akan dikekalkan.`,
-          () => runSmartGenerator());
-      } else runSmartGenerator();
+          () => runSmartGenerator(false, false));
+      } else {
+        runSmartGenerator(false, false);
+      }
     }
 
     function renderGenerationReport(rep) {
@@ -1935,36 +2164,89 @@
           </div>
         ` : ''}
       `;
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     // =========================================================================
-    // 5. PENGESAN KONFLIK & DOUBLE PERIOD SEBENAR
+    // 5. PENGESAN KONFLIK LENGKAP (KELAS + BILIK KHAS + KETERSEDIAAN) & DP
     // =========================================================================
-    function computeConflicts() {
-      const usageMap = {};
-      state.teachers.forEach(t => {
-        Object.entries(t.slots).forEach(([slotStr, data]) => {
-          if (!data || !data.className) return;
-          const key = `${slotStr}|${data.className}`;
-          if (!usageMap[key]) usageMap[key] = [];
-          usageMap[key].push(t);
-        });
-      });
+    function getActiveRoomCap() {
+      const el = document.getElementById('gen-opt-room-cap');
+      const v = el ? parseInt(el.value, 10) : state.settings.roomCap;
+      return Math.max(0, Number.isFinite(v) ? v : (state.settings.roomCap || 0));
+    }
+    function onRoomCapChanged() {
+      state.settings.roomCap = Math.max(0, parseInt(document.getElementById('gen-opt-room-cap')?.value, 10) || 0);
+      saveState();
+      renderAll();
+    }
 
+    function computeConflicts() {
+      const classUsage = {};
+      const roomUsage = {};
+      const roomCap = getActiveRoomCap();
       const teacherConflicts = {};
       let totalConflictCount = 0;
 
-      Object.entries(usageMap).forEach(([key, tList]) => {
+      const addConflictMsg = (teacherId, slotStr, msg) => {
+        if (!teacherConflicts[teacherId]) teacherConflicts[teacherId] = {};
+        if (!teacherConflicts[teacherId][slotStr]) teacherConflicts[teacherId][slotStr] = [];
+        if (!teacherConflicts[teacherId][slotStr].includes(msg)) {
+          teacherConflicts[teacherId][slotStr].push(msg);
+        }
+      };
+
+      state.teachers.forEach(t => {
+        const unavail = getUnavailSet(t);
+        Object.entries(t.slots || {}).forEach(([slotStr, data]) => {
+          if (!data || !data.className) return;
+          const slotNum = Number(slotStr);
+
+          // 1. Kumpul penggunaan kelas (tidak peka huruf besar/kecil)
+          const classKey = `${slotStr}|${data.className.trim().toLowerCase()}`;
+          if (!classUsage[classKey]) classUsage[classKey] = [];
+          classUsage[classKey].push(t);
+
+          // 2. Kumpul penggunaan bilik khas jika roomCap > 0
+          if (roomCap > 0 && data.note && data.note.trim()) {
+            const roomKey = `${slotStr}|${data.note.trim().toLowerCase()}`;
+            if (!roomUsage[roomKey]) roomUsage[roomKey] = [];
+            roomUsage[roomKey].push({ teacher: t, room: data.note.trim() });
+          }
+
+          // 3. Pelanggaran ketersediaan guru
+          if (unavail.has(slotNum)) {
+            totalConflictCount++;
+            addConflictMsg(t.id, slotStr, 'Guru tidak tersedia pada slot ini');
+          }
+        });
+      });
+
+      // Pertembungan kelas (> 1 guru pada kelas dan slot sama)
+      Object.entries(classUsage).forEach(([key, tList]) => {
         if (tList.length > 1) {
           totalConflictCount += (tList.length - 1);
           const [slotStr] = key.split('|');
           tList.forEach(t => {
-            if (!teacherConflicts[t.id]) teacherConflicts[t.id] = {};
-            teacherConflicts[t.id][slotStr] = tList.filter(o => o.id !== t.id).map(o => o.name);
+            const others = tList.filter(o => o.id !== t.id).map(o => o.name).join(', ');
+            addConflictMsg(t.id, slotStr, `Pertembungan kelas dengan ${others}`);
           });
         }
       });
+
+      // Pertembungan bilik khas (> roomCap guru menggunakan bilik sama)
+      if (roomCap > 0) {
+        Object.entries(roomUsage).forEach(([key, list]) => {
+          if (list.length > roomCap) {
+            totalConflictCount += (list.length - roomCap);
+            const [slotStr] = key.split('|');
+            list.forEach(entry => {
+              const others = list.filter(o => o.teacher.id !== entry.teacher.id).map(o => o.teacher.name).join(', ');
+              addConflictMsg(entry.teacher.id, slotStr, `Bilik "${entry.room}" penuh (${list.length}/${roomCap}): ${others}`);
+            });
+          }
+        });
+      }
 
       return { teacherConflicts, totalConflictCount };
     }
@@ -1991,17 +2273,17 @@
     }
 
     // =========================================================================
-    // 6. SIMPANAN LOCALSTORAGE & RENDER SEMUA TAB
+    // 6. SIMPANAN LOCALSTORAGE, VALIDASI & RENDER SEMUA TAB
     // =========================================================================
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {
-        if (!window.__saveWarned) { window.__saveWarned = true; showToast('Amaran: data gagal disimpan dalam pelayar (ruang penuh/disekat). Sila eksport JSON sebagai sandaran.', 'error'); }
+        if (!window.__saveWarned) {
+          window.__saveWarned = true;
+          showToast('Amaran: data gagal disimpan dalam pelayar (ruang penuh/disekat). Sila eksport JSON sebagai sandaran.', 'error');
+        }
       }
     }
 
-    // =========================================================================
-    // PENGESAHAN & PEMBERSIHAN DATA (localStorage / import JSON)
-    // =========================================================================
     function sanitizeState(raw, base) {
       const str = (v, max, def = '') => (typeof v === 'string' ? v.trim().slice(0, max) : def);
       const int = (v) => (Number.isInteger(v) ? v : (typeof v === 'string' && /^\d+$/.test(v) ? parseInt(v, 10) : NaN));
@@ -2010,7 +2292,7 @@
       if (raw.teachers.length > 300) return { ok: false, error: 'Bilangan guru terlalu banyak (maksimum 300).' };
 
       let skippedSlots = 0;
-      const usedIds = new Set(), usedNames = new Set(), usedCodes = new Set();
+      const usedIds = new Set(), usedNames = new Set();
       const teachers = [];
       for (const [i, t] of raw.teachers.entries()) {
         if (!t || typeof t !== 'object') return { ok: false, error: `Guru #${i + 1} tidak sah.` };
@@ -2027,18 +2309,29 @@
             const s = int(k);
             const className = d && str(d.className, 80), subject = d && str(d.subject, 80);
             if (!(s >= 1 && s <= 40) || !d || typeof d !== 'object' || !className || !subject) { skippedSlots++; return; }
-            slots[s] = { subject, category: str(d.category, 30, 'Elektif') || 'Elektif', className, note: str(d.note, 80),
-              isDP: d.isDP === true, ...(d.locked === true ? { locked: true } : {}) };
+            slots[s] = {
+              subject,
+              category: detectCategory(subject, str(d.category, 30, '')),
+              className,
+              note: str(d.note, 80),
+              isDP: d.isDP === true,
+              ...(d.locked === true ? { locked: true } : {})
+            };
           });
         }
         const days = Array.isArray(t.unavailableDays) ? [...new Set(t.unavailableDays.filter(x => Number.isInteger(x) && x >= 0 && x <= 4))] : [];
         const uslots = Array.isArray(t.unavailableSlots) ? [...new Set(t.unavailableSlots.filter(x => Number.isInteger(x) && x >= 1 && x <= 40))].sort((a, b) => a - b) : [];
         const target = int(t.targetPeriods);
-        let kod = str(t.kod, 12).toUpperCase();
-        if (!/^[A-Z0-9_-]+$/.test(kod) || usedCodes.has(kod)) kod = ''; else usedCodes.add(kod);
-        teachers.push({ id, name, role: str(t.role, 80, 'Guru Akademik & Diniah') || 'Guru Akademik & Diniah',
-          homeroom: str(t.homeroom, 80, 'Tiada') || 'Tiada', targetPeriods: target >= 5 && target <= 40 ? target : 24, slots,
-          ...(kod ? { kod } : {}), ...(t.manual === true ? { manual: true } : {}), ...(days.length ? { unavailableDays: days } : {}), ...(uslots.length ? { unavailableSlots: uslots } : {}) });
+        teachers.push({
+          id, name,
+          role: str(t.role, 80, 'Guru Akademik & Diniah') || 'Guru Akademik & Diniah',
+          homeroom: str(t.homeroom, 80, 'Tiada') || 'Tiada',
+          targetPeriods: target >= 5 && target <= 40 ? target : 24,
+          slots,
+          ...(t.manual === true ? { manual: true } : {}),
+          ...(days.length ? { unavailableDays: days } : {}),
+          ...(uslots.length ? { unavailableSlots: uslots } : {})
+        });
       }
 
       const allocations = [];
@@ -2048,8 +2341,13 @@
         raw.allocations.forEach(a => {
           const teacher = a && str(a.teacher, 80), className = a && str(a.className, 80), subject = a && str(a.subject, 80), periods = a && int(a.periods);
           if (!teacher || !className || !subject || !(periods >= 1 && periods <= 40)) { skippedAllocs++; return; }
-          allocations.push({ id: allocations.length + 1, teacher, className, subject, category: str(a.category, 30, 'Elektif') || 'Elektif',
-            periods, dp: str(a.dp, 20, 'Auto') || 'Auto', room: str(a.room, 60) });
+          const dpRaw = str(a.dp, 20, 'Auto');
+          const dp = (dpRaw === 'Ya' || dpRaw === 'Tidak' || dpRaw === 'Auto') ? dpRaw : 'Auto';
+          allocations.push({
+            id: allocations.length + 1, teacher, className, subject,
+            category: detectCategory(subject, str(a.category, 30, '')),
+            periods, dp, room: str(a.room, 60)
+          });
         });
       }
 
@@ -2057,16 +2355,32 @@
       const b = base.settings;
       const logo = typeof s.logoDataUrl === 'string' && s.logoDataUrl.length <= 1500000 &&
         /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(s.logoDataUrl) ? s.logoDataUrl : '';
-      const settings = { schoolName: str(s.schoolName, 120, b.schoolName) || b.schoolName, session: str(s.session, 60, b.session) || b.session,
-        prepName: str(s.prepName, 120, b.prepName), prepTitle: str(s.prepTitle, 160, b.prepTitle),
-        apprName: str(s.apprName, 120, b.apprName), apprTitle: str(s.apprTitle, 160, b.apprTitle), logoDataUrl: logo };
+      const rc = int(s.roomCap);
+      const settings = {
+        schoolName: str(s.schoolName, 120, b.schoolName) || b.schoolName,
+        session: str(s.session, 60, b.session) || b.session,
+        prepName: str(s.prepName, 120, b.prepName),
+        prepTitle: str(s.prepTitle, 160, b.prepTitle),
+        apprName: str(s.apprName, 120, b.apprName),
+        apprTitle: str(s.apprTitle, 160, b.apprTitle),
+        logoDataUrl: logo,
+        roomCap: Number.isFinite(rc) && rc >= 0 && rc <= 20 ? rc : 0
+      };
 
       const tabs = ['import', 'individu', 'ringkasan', 'kelas', 'tetapan'];
       const sel = int(raw.selectedTeacherId);
-      return { ok: true, skippedSlots, skippedAllocs, state: {
-        ...base, mode: raw.mode === 'ramadan' ? 'ramadan' : 'biasa', activeTab: tabs.includes(raw.activeTab) ? raw.activeTab : 'import',
-        selectedTeacherId: teachers.some(t => t.id === sel) ? sel : teachers[0].id,
-        sidebarFilter: str(raw.sidebarFilter, 20, 'semua') || 'semua', settings, allocations, teachers } };
+      return {
+        ok: true, skippedSlots, skippedAllocs,
+        state: {
+          ...base,
+          mode: raw.mode === 'ramadan' ? 'ramadan' : 'biasa',
+          activeTab: tabs.includes(raw.activeTab) ? raw.activeTab : 'import',
+          selectedTeacherId: teachers.some(t => t.id === sel) ? sel : teachers[0].id,
+          sidebarFilter: str(raw.sidebarFilter, 20, 'semua') || 'semua',
+          dirty: raw.dirty === true,
+          settings, allocations, teachers
+        }
+      };
     }
 
     function loadState() {
@@ -2074,13 +2388,17 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const res = sanitizeState(JSON.parse(raw), state);
-          if (res.ok) { state = res.state; return; }
+          if (res.ok) {
+            state = res.state;
+            const rcEl = document.getElementById('gen-opt-room-cap');
+            if (rcEl) rcEl.value = state.settings.roomCap || 0;
+            return;
+          }
           console.warn('Data tersimpan tidak sah, memuatkan data contoh:', res.error);
         }
       } catch (e) {}
-      // Lalai: Muat data contoh 50 guru & terus jana
       state.allocations = build50TeachersAllocations();
-      runSmartGenerator(true);
+      runSmartGenerator(true, true);
     }
 
     function renderAll() {
@@ -2094,7 +2412,7 @@
       if (state.activeTab === 'ringkasan') renderSummaryTab(conflicts);
       if (state.activeTab === 'kelas') renderClassTimetableTab();
       if (state.activeTab === 'tetapan') populateSettingsForm();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function updateHeaderUI(totalConflicts) {
@@ -2131,7 +2449,6 @@
       const allocs = state.allocations || [];
       document.getElementById('import-rows-count').textContent = allocs.length;
 
-      // Kira beban per kelas & per guru
       const classLoads = {};
       const teacherLoads = {};
       allocs.forEach(a => {
@@ -2139,7 +2456,7 @@
         teacherLoads[a.teacher] = (teacherLoads[a.teacher] || 0) + a.periods;
       });
 
-      const classEntries = Object.entries(classLoads).sort((a, b) => a[0].localeCompare(b[0]));
+      const classEntries = Object.entries(classLoads).sort((a, b) => a[0].localeCompare(b[0], 'ms', { numeric: true, sensitivity: 'base' }));
       document.getElementById('import-class-count').textContent = `${classEntries.length} Kelas`;
       document.getElementById('import-class-load-list').innerHTML = classEntries.length ? classEntries.map(([cls, cnt]) => {
         const over = cnt > 40;
@@ -2166,7 +2483,6 @@
         </div>
       `).join('') : `<div class="text-xs text-slate-400 text-center py-4">Tiada data guru.</div>`;
 
-      // Jadual Pratonton
       const tbody = document.getElementById('import-preview-tbody');
       tbody.innerHTML = allocs.length ? allocs.map((a, i) => {
         const st = CATEGORY_STYLES[a.category] || CATEGORY_STYLES.Elektif;
@@ -2176,10 +2492,10 @@
             <td class="py-2 px-3 font-bold text-slate-800">${esc(a.teacher)}</td>
             <td class="py-2 px-3 font-semibold text-slate-700">${esc(a.className)}</td>
             <td class="py-2 px-3 font-bold text-slate-900">${esc(a.subject)}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${st.bg} ${st.text} ${st.border}">${a.category}</span></td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${st.bg} ${st.text} ${st.border}">${esc(a.category)}</span></td>
             <td class="py-2 px-3 text-center font-extrabold text-slate-800">${a.periods}</td>
             <td class="py-2 px-3 text-center">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.dp === 'Ya' ? 'bg-amber-100 text-amber-800' : (a.dp === 'Tidak' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}">${a.dp}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.dp === 'Ya' ? 'bg-amber-100 text-amber-800' : (a.dp === 'Tidak' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}">${esc(a.dp)}</span>
             </td>
             <td class="py-2 px-3 text-slate-500">${esc(a.room || '-')}</td>
             <td class="py-2 px-3 text-right">
@@ -2197,6 +2513,9 @@
     }
 
     function openAddAllocationModal() {
+      const tNames = new Set([...state.teachers.map(t => t.name), ...state.allocations.map(a => a.teacher)]);
+      document.getElementById('teacher-suggestions').innerHTML = Array.from(tNames).sort().map(n => `<option value="${esc(n)}">`).join('');
+      document.getElementById('class-suggestions').innerHTML = getAllUniqueClasses().map(c => `<option value="${esc(c)}">`).join('');
       const m = document.getElementById('alloc-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
     }
@@ -2209,7 +2528,7 @@
       const className = document.getElementById('am-class').value.trim();
       const subject = document.getElementById('am-subject').value.trim();
       const catInput = document.getElementById('am-category').value;
-      const periods = Math.max(1, parseInt(document.getElementById('am-periods').value, 10) || 2);
+      const periods = Math.max(1, Math.min(40, parseInt(document.getElementById('am-periods').value, 10) || 2));
       const dp = document.getElementById('am-dp').value;
       const room = document.getElementById('am-room').value.trim();
 
@@ -2261,7 +2580,7 @@
         const isSelected = t.id === state.selectedTeacherId;
         const tConf = conflicts.teacherConflicts[t.id] ? Object.keys(conflicts.teacherConflicts[t.id]).length : 0;
         return `
-          <button onclick="selectTeacher(${t.id})" class="w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2 ${isSelected ? 'bg-emerald-50 border border-emerald-300 shadow-xs' : 'hover:bg-slate-50 border border-transparent'}">
+          <button onclick="selectTeacher(${t.id})" class="w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2 ${isSelected ? 'bg-emerald-50 border border-emerald-300 shadow-sm' : 'hover:bg-slate-50 border border-transparent'}">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700">${String(t.id).padStart(2, '0')}</span>
@@ -2270,12 +2589,26 @@
               <div class="text-[11px] text-slate-500 truncate mt-0.5 pl-7">${esc(t.role)}</div>
             </div>
             <div class="flex flex-col items-end shrink-0 gap-1">
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${count}w</span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${count > t.targetPeriods ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${count}/${t.targetPeriods}w</span>
               ${tConf > 0 ? `<span class="text-[10px] font-bold text-red-600">${tConf}!</span>` : ''}
             </div>
           </button>
         `;
       }).join('') : `<div class="p-6 text-center text-xs text-slate-400">Tiada guru ditemui.</div>`;
+    }
+
+    function updateUndoAndSwapUI() {
+      const btnUndo = document.getElementById('btn-undo');
+      if (btnUndo) btnUndo.disabled = undoStack.length === 0;
+      const banner = document.getElementById('swap-mode-banner');
+      if (banner) {
+        if (swapSourceSlot !== null) {
+          banner.classList.remove('hidden');
+          document.getElementById('swap-mode-text').textContent = `Mod Tukar Slot Aktif (Sumber: Slot #${swapSourceSlot}): Klik mana-mana kotak slot (1–40) untuk menukar kedudukan, atau tekan Esc untuk batal.`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
     }
 
     function renderActiveTeacherView(conflictsObj) {
@@ -2312,7 +2645,10 @@
         <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-300 text-slate-950">Double Period: ${blockCount} blok</span>
       `;
 
-      document.getElementById('active-teacher-periods').textContent = `${count} / ${teacher.targetPeriods}`;
+      const pEl = document.getElementById('active-teacher-periods');
+      pEl.textContent = `${count} / ${teacher.targetPeriods}`;
+      pEl.className = count > teacher.targetPeriods ? 'text-sm font-extrabold text-amber-600' : 'text-sm font-extrabold text-emerald-700';
+
       const confEl = document.getElementById('active-teacher-conflicts');
       confEl.textContent = tConfCount;
       confEl.className = tConfCount > 0 ? 'text-sm font-extrabold text-red-600' : 'text-sm font-extrabold text-emerald-700';
@@ -2321,13 +2657,14 @@
       document.getElementById('grid-banner-subtitle').textContent = fw.subtitle;
       document.getElementById('grid-banner-title').textContent = `JADUAL GURU ${state.settings.session} ${state.mode === 'ramadan' ? '(RAMADAN)' : ''} — ${state.settings.schoolName}`;
 
+      updateUndoAndSwapUI();
       viewUnavail = getUnavailSet(teacher);
-      document.getElementById('interactive-timetable-container').innerHTML = buildTimetableHTML(fw, teacher.slots, tConfMap, dpSlots, true, false);
+      document.getElementById('interactive-timetable-container').innerHTML = buildTimetableHTML(fw, teacher.slots, tConfMap, dpSlots, 'teacher', false);
       viewUnavail = null;
     }
 
-    // Pembina HTML Grid Jadual (Skrin, Kelas & Cetakan Rasmi)
-    function buildTimetableHTML(fw, slotDataMap, conflictMap, dpSlotsSet, isInteractive, isPrint) {
+    // Pembina HTML Grid Jadual (interactiveMode: false | 'teacher' | 'class')
+    function buildTimetableHTML(fw, slotDataMap, conflictMap, dpSlotsSet, interactiveMode, isPrint) {
       const headerBg = isPrint ? 'bg-amber-200 text-slate-900' : 'bg-amber-300/90 text-slate-900';
       let html = `<table class="timetable-table ${isPrint ? 'print-table text-[9px]' : 'text-[11px]'}">`;
 
@@ -2358,26 +2695,36 @@
             const confList = conflictMap ? conflictMap[cell.num] : null;
             const hasConflict = confList && confList.length > 0;
             const isDP = dpSlotsSet && dpSlotsSet.has(cell.num);
-            const clickAttr = isInteractive ? `onclick="openSlotModal(${cell.num})"` : '';
-            const hoverClass = isInteractive ? 'cursor-pointer hover:ring-2 hover:ring-emerald-600 hover:z-10 transition-all' : '';
+            const isSwapSrc = interactiveMode === 'teacher' && typeof swapSourceSlot !== 'undefined' && swapSourceSlot === cell.num;
+
+            let interactAttr = '';
+            if (interactiveMode === 'teacher') {
+              interactAttr = `onclick="onTeacherSlotClick(${cell.num})" ondragover="onSlotDragOver(event)" ondragleave="onSlotDragLeave(event)" ondrop="onSlotDrop(event, ${cell.num})"`;
+              if (data) interactAttr += ` draggable="true" ondragstart="onSlotDragStart(event, ${cell.num})" ondragend="onSlotDragEnd(event)"`;
+            } else if (interactiveMode === 'class') {
+              interactAttr = `onclick="onClassSlotClick(${cell.num})"`;
+            }
+            const hoverClass = interactiveMode ? 'cursor-pointer hover:ring-2 hover:ring-emerald-600 hover:z-10 transition-all' : '';
+            const swapClass = isSwapSrc ? 'slot-swap-source' : '';
 
             if (data) {
               const cat = data.category || detectCategory(data.subject, '');
               const st = CATEGORY_STYLES[cat] || CATEGORY_STYLES.Elektif;
               const cellBg = hasConflict ? 'bg-red-100 text-red-900' : `${st.bg} ${st.text}`;
               const printStyle = isPrint && !hasConflict ? `style="background-color:${st.hexBg};color:${st.hexText};"` : '';
+              const tooltipAttr = hasConflict ? `title="${esc(confList.join(' | '))}"` : '';
 
-              html += `<td${rs}${cs} ${clickAttr} ${printStyle} class="relative text-center align-middle p-1 ${cellBg} ${hoverClass} ${isPrint ? 'h-12' : 'h-16'}">
+              html += `<td${rs}${cs} ${interactAttr} ${printStyle} ${tooltipAttr} class="relative text-center align-middle p-1 ${cellBg} ${hoverClass} ${swapClass} ${isPrint ? 'h-12' : 'h-16'}">
                 <span class="absolute top-0.5 left-1 text-[8px] opacity-40 font-bold">${cell.num}</span>
                 ${data.locked ? '<span class="absolute bottom-0.5 right-1 text-[8px]" title="Slot berkunci">🔒</span>' : ''}
-                ${hasConflict ? `<span title="Konflik: ${esc(confList.join(', '))}" class="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-red-600 text-white text-[8px] font-extrabold flex items-center justify-center">!</span>` : (isDP ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-400 text-slate-950 text-[7px] font-extrabold leading-tight">2x</span>` : '')}
+                ${hasConflict ? `<span title="Konflik: ${esc(confList.join(' | '))}" class="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-red-600 text-white text-[8px] font-extrabold flex items-center justify-center">!</span>` : (isDP ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-400 text-slate-950 text-[7px] font-extrabold leading-tight">2x</span>` : '')}
                 <div class="font-extrabold leading-tight truncate ${isPrint ? 'text-[8.5px]' : 'text-[11px]'}">${esc(data.subject)}</div>
                 <div class="font-semibold opacity-90 leading-tight mt-0.5 truncate ${isPrint ? 'text-[7.5px]' : 'text-[10px]'}">${esc(data.className || data.teacherShort || '')}</div>
                 ${data.note ? `<div class="text-[8px] opacity-75 truncate">${esc(data.note)}</div>` : ''}
               </td>`;
             } else {
               const isUn = viewUnavail && viewUnavail.has(cell.num);
-              html += `<td${rs}${cs} ${clickAttr} title="${isUn ? 'Guru tidak tersedia' : ''}" class="relative text-center align-middle p-1 ${isUn ? 'bg-slate-200 text-slate-500' : 'bg-white text-slate-300'} ${hoverClass} ${isPrint ? 'h-12' : 'h-16'}">
+              html += `<td${rs}${cs} ${interactAttr} title="${isUn ? 'Guru tidak tersedia' : ''}" class="relative text-center align-middle p-1 ${isUn ? 'bg-slate-200 text-slate-500' : 'bg-white text-slate-300'} ${hoverClass} ${swapClass} ${isPrint ? 'h-12' : 'h-16'}">
                 <span class="text-[10px] font-bold">${isUn ? '✕ ' : ''}${cell.num}</span>
               </td>`;
             }
@@ -2422,15 +2769,20 @@
         .filter(t => !q || t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q))
         .map((t, i) => {
           const count = Object.keys(t.slots).length;
-          const pct = Math.min(100, Math.round((count / Math.max(1, t.targetPeriods)) * 100));
+          const rawPct = Math.round((count / Math.max(1, t.targetPeriods)) * 100);
+          const barPct = Math.min(100, rawPct);
+          const overTarget = count > t.targetPeriods;
           const dpCnt = detectDoublePeriodSlots(t.slots).blockCount;
           const tConf = conflicts.teacherConflicts[t.id] ? Object.keys(conflicts.teacherConflicts[t.id]).length : 0;
 
-          const subjCounts = {};
-          Object.values(t.slots).forEach(s => { subjCounts[s.subject] = (subjCounts[s.subject] || 0) + 1; });
-          const subjBadges = Object.entries(subjCounts).map(([code, cnt]) => {
-            const st = CATEGORY_STYLES[detectCategory(code, '')] || CATEGORY_STYLES.Elektif;
-            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.bg} ${st.text}">${code} (${cnt})</span>`;
+          const subjMap = {};
+          Object.values(t.slots).forEach(s => {
+            if (!subjMap[s.subject]) subjMap[s.subject] = { count: 0, category: s.category || detectCategory(s.subject, '') };
+            subjMap[s.subject].count++;
+          });
+          const subjBadges = Object.entries(subjMap).map(([code, info]) => {
+            const st = CATEGORY_STYLES[info.category] || CATEGORY_STYLES.Elektif;
+            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${st.bg} ${st.text}">${esc(code)} (${info.count})</span>`;
           }).join(' ');
 
           return `
@@ -2438,8 +2790,13 @@
               <td class="py-3 px-4 font-bold text-slate-400">${String(i + 1).padStart(2, '0')}</td>
               <td class="py-3 px-4"><div class="font-bold text-slate-900">${esc(t.name)}</div><div class="text-[11px] text-slate-500">${esc(t.role)}</div></td>
               <td class="py-3 px-4">
-                <div class="flex justify-between text-[11px] font-bold mb-1"><span>${count} waktu</span><span>${pct}%</span></div>
-                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div></div>
+                <div class="flex justify-between text-[11px] font-bold mb-1">
+                  <span>${count} / ${t.targetPeriods} waktu</span>
+                  <span class="${overTarget ? 'text-amber-700 font-extrabold' : ''}">${rawPct}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${overTarget ? 'bg-amber-500' : 'bg-emerald-600'}" style="width:${barPct}%"></div>
+                </div>
               </td>
               <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[11px]">${dpCnt} blok</span></td>
               <td class="py-3 px-4"><div class="flex flex-wrap gap-1">${subjBadges || '<span class="text-slate-400 italic">Tiada</span>'}</div></td>
@@ -2455,24 +2812,38 @@
       const set = new Set();
       state.teachers.forEach(t => Object.values(t.slots).forEach(s => { if (s.className) set.add(s.className); }));
       state.allocations.forEach(a => { if (a.className) set.add(a.className); });
-      return Array.from(set).sort();
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'ms', { numeric: true, sensitivity: 'base' }));
     }
 
-    // Kumpul slot satu kelas daripada semua guru
     function collectClassSlots(selectedClass) {
       const classSlots = {};
       const classConflicts = {};
       let filledCount = 0;
+      const targetNorm = String(selectedClass || '').trim().toLowerCase();
+      if (!targetNorm) return { classSlots, classConflicts, filledCount };
+
       state.teachers.forEach(t => {
         Object.entries(t.slots).forEach(([slotStr, data]) => {
-          if (data.className === selectedClass) {
-            const shortName = t.name.replace(/^(Ustazah|Ustaz)\s+/i, '').split(' ').slice(0, 2).join(' ');
+          if (data.className && data.className.trim().toLowerCase() === targetNorm) {
+            const shortName = formatTeacherShortName(t.name);
             if (classSlots[slotStr]) {
-              if (!classConflicts[slotStr]) classConflicts[slotStr] = [classSlots[slotStr].teacherShort];
-              classConflicts[slotStr].push(shortName);
+              if (!classConflicts[slotStr]) {
+                classConflicts[slotStr] = [`Pertembungan: ${classSlots[slotStr].teacherFull} (${classSlots[slotStr].subject})`];
+              }
+              classConflicts[slotStr].push(`${t.name} (${data.subject})`);
+              classSlots[slotStr].subject = `${classSlots[slotStr].subject} / ${data.subject}`;
+              classSlots[slotStr].teacherShort = `${classSlots[slotStr].teacherShort} / ${shortName}`;
             } else {
               filledCount++;
-              classSlots[slotStr] = { subject: data.subject, category: data.category, teacherShort: shortName, note: data.note, locked: data.locked };
+              classSlots[slotStr] = {
+                subject: data.subject,
+                category: data.category,
+                teacherShort: shortName,
+                teacherId: t.id,
+                teacherFull: t.name,
+                note: data.note,
+                locked: data.locked
+              };
             }
           }
         });
@@ -2494,23 +2865,167 @@
       const { dpSlots } = detectDoublePeriodSlots(classSlots);
       document.getElementById('class-view-title').textContent = `Jadual Kelas ${selectedClass || '-'} (${state.mode === 'biasa' ? 'Mod Biasa' : 'Mod Ramadan'})`;
       document.getElementById('class-view-stats').textContent = `${filledCount} / 40 Slot Diisi`;
-      document.getElementById('class-timetable-container').innerHTML = buildTimetableHTML(fw, classSlots, classConflicts, dpSlots, false, false);
+      document.getElementById('class-timetable-container').innerHTML = buildTimetableHTML(fw, classSlots, classConflicts, dpSlots, 'class', false);
+    }
+
+    function onClassSlotClick(slotNum) {
+      const selectedClass = document.getElementById('class-selector')?.value;
+      if (!selectedClass) return;
+      const { classSlots } = collectClassSlots(selectedClass);
+      const entry = classSlots[slotNum];
+      slotModalTargetClass = selectedClass;
+      if (entry && entry.teacherId) {
+        slotModalOriginalTeacherId = entry.teacherId;
+        state.selectedTeacherId = entry.teacherId;
+      } else {
+        slotModalOriginalTeacherId = null;
+        const freeT = state.teachers.find(t => !t.slots[slotNum] && !getUnavailSet(t).has(slotNum))
+          || state.teachers.find(t => !t.slots[slotNum])
+          || state.teachers[0];
+        if (freeT) state.selectedTeacherId = freeT.id;
+      }
+      openSlotModal(slotNum, 'kelas', selectedClass);
     }
 
     // =========================================================================
-    // 7. MODAL SLOT, GURU, TETAPAN & CETAKAN RASMI A4 MELINTANG
+    // 7. UNDO, DRAG-AND-DROP, SWAP, MODAL SLOT, GURU, TETAPAN & CETAKAN A4
     // =========================================================================
-    function openSlotModal(slotNum) {
+    function pushUndo(label) {
+      const snap = {
+        label,
+        selectedTeacherId: state.selectedTeacherId,
+        teachersSlots: state.teachers.map(t => ({ id: t.id, slots: JSON.parse(JSON.stringify(t.slots || {})) }))
+      };
+      undoStack.push(snap);
+      if (undoStack.length > 20) undoStack.shift();
+      updateUndoAndSwapUI();
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      const snap = undoStack.pop();
+      snap.teachersSlots.forEach(item => {
+        const t = state.teachers.find(x => x.id === item.id);
+        if (t) t.slots = item.slots;
+      });
+      if (state.teachers.some(x => x.id === snap.selectedTeacherId)) {
+        state.selectedTeacherId = snap.selectedTeacherId;
+      }
+      swapSourceSlot = null;
+      saveState();
+      renderAll();
+      showToast(`Buat asal: ${snap.label}`, 'info');
+    }
+
+    function swapTeacherSlots(slotA, slotB) {
+      if (slotA === slotB || slotA == null || slotB == null) return;
+      const teacher = state.teachers.find(t => t.id === state.selectedTeacherId);
+      if (!teacher) return;
+      const dA = teacher.slots[slotA];
+      const dB = teacher.slots[slotB];
+      if (!dA && !dB) return;
+
+      pushUndo(`Tukar Slot #${slotA} ↔ #${slotB}`);
+      if (dB) teacher.slots[slotA] = { ...dB, isDP: false }; else delete teacher.slots[slotA];
+      if (dA) teacher.slots[slotB] = { ...dA, isDP: false }; else delete teacher.slots[slotB];
+      state.dirty = true;
+      swapSourceSlot = null;
+      saveState();
+      renderAll();
+      showToast(`Slot #${slotA} dan #${slotB} berjaya ditukar.`, 'success');
+    }
+
+    function onTeacherSlotClick(slotNum) {
+      if (swapSourceSlot !== null) {
+        if (swapSourceSlot === slotNum) { cancelSwapMode(); return; }
+        swapTeacherSlots(swapSourceSlot, slotNum);
+        return;
+      }
+      openSlotModal(slotNum, 'individu');
+    }
+
+    function startSwapFromModal() {
+      if (editingSlotNum === null) return;
+      const src = editingSlotNum;
+      closeSlotModal();
+      swapSourceSlot = src;
+      updateUndoAndSwapUI();
+      renderActiveTeacherView();
+      showToast(`Pilih slot sasaran untuk ditukar dengan Slot #${src}.`, 'info');
+    }
+
+    function cancelSwapMode() {
+      swapSourceSlot = null;
+      updateUndoAndSwapUI();
+      if (state.activeTab === 'individu') renderActiveTeacherView();
+    }
+
+    function onSlotDragStart(e, slotNum) {
+      dragSourceSlot = slotNum;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(slotNum));
+      e.currentTarget.classList.add('slot-dragging');
+    }
+    function onSlotDragEnd(e) {
+      dragSourceSlot = null;
+      e.currentTarget.classList.remove('slot-dragging');
+      document.querySelectorAll('.slot-drop-target').forEach(el => el.classList.remove('slot-drop-target'));
+    }
+    function onSlotDragOver(e) {
+      if (dragSourceSlot === null) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('slot-drop-target');
+    }
+    function onSlotDragLeave(e) {
+      e.currentTarget.classList.remove('slot-drop-target');
+    }
+    function onSlotDrop(e, targetSlot) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('slot-drop-target');
+      const src = dragSourceSlot !== null ? dragSourceSlot : parseInt(e.dataTransfer.getData('text/plain'), 10);
+      dragSourceSlot = null;
+      if (Number.isInteger(src) && src >= 1 && src <= 40 && src !== targetSlot) {
+        swapTeacherSlots(src, targetSlot);
+      }
+    }
+
+    function openSlotModal(slotNum, context = 'individu', prefillClass = '') {
       editingSlotNum = slotNum;
+      slotModalContext = context;
+      const pickerWrap = document.getElementById('slot-teacher-picker-wrap');
+      const pickerSel = document.getElementById('slot-teacher-select');
+      const swapBtn = document.getElementById('btn-swap-from-modal');
+
+      if (context === 'kelas') {
+        pickerWrap.classList.remove('hidden');
+        swapBtn.classList.add('hidden');
+        pickerSel.innerHTML = state.teachers.map(t => {
+          const curSlot = t.slots[slotNum];
+          let status = '';
+          if (t.id === slotModalOriginalTeacherId) status = ' (Semasa)';
+          else if (!curSlot) status = getUnavailSet(t).has(slotNum) ? ' (Tidak tersedia)' : ' (Kosong)';
+          else status = ` (Mengajar: ${curSlot.className})`;
+          return `<option value="${t.id}">${esc(t.name + status)}</option>`;
+        }).join('');
+        pickerSel.value = String(state.selectedTeacherId);
+      } else {
+        slotModalOriginalTeacherId = null;
+        slotModalTargetClass = '';
+        pickerWrap.classList.add('hidden');
+        swapBtn.classList.remove('hidden');
+      }
+
       const teacher = state.teachers.find(t => t.id === state.selectedTeacherId);
       if (!teacher) return;
 
-      const existing = teacher.slots[slotNum] || { subject: '', category: 'Teras', className: '', note: '' };
+      const existing = teacher.slots[slotNum] || { subject: '', category: 'Teras', className: prefillClass || '', note: '', locked: false };
       document.getElementById('slot-subject-input').value = existing.subject;
       document.getElementById('slot-category-select').value = existing.category || detectCategory(existing.subject, '');
-      document.getElementById('slot-class-input').value = existing.className;
+      document.getElementById('slot-class-input').value = (context === 'kelas' && prefillClass) ? prefillClass : (existing.className || prefillClass || '');
       document.getElementById('slot-note-input').value = existing.note || '';
-      const lk = document.getElementById('slot-locked-input'); if (lk) lk.checked = !!existing.locked;
+      const lk = document.getElementById('slot-locked-input');
+      if (lk) lk.checked = !!existing.locked;
       document.getElementById('slot-modal-title').textContent = `Sunting Slot #${slotNum}`;
       document.getElementById('slot-modal-subtitle').textContent = teacher.name;
 
@@ -2521,21 +3036,88 @@
       m.classList.remove('hidden'); m.classList.add('flex');
     }
 
+    function onSlotModalTeacherChange() {
+      const newId = Number(document.getElementById('slot-teacher-select').value);
+      const teacher = state.teachers.find(t => t.id === newId);
+      if (!teacher || editingSlotNum === null) return;
+      state.selectedTeacherId = newId;
+      document.getElementById('slot-modal-subtitle').textContent = teacher.name;
+
+      if (slotModalContext === 'kelas') {
+        if (slotModalTargetClass) {
+          document.getElementById('slot-class-input').value = slotModalTargetClass;
+        }
+      } else {
+        const existing = teacher.slots[editingSlotNum];
+        if (existing) {
+          document.getElementById('slot-subject-input').value = existing.subject;
+          document.getElementById('slot-category-select').value = existing.category || detectCategory(existing.subject, '');
+          document.getElementById('slot-class-input').value = existing.className;
+          document.getElementById('slot-note-input').value = existing.note || '';
+          document.getElementById('slot-locked-input').checked = !!existing.locked;
+        }
+      }
+      checkModalConflictPreview();
+    }
+
+    function onSlotSubjectInput() {
+      const subj = document.getElementById('slot-subject-input').value.trim();
+      if (subj) {
+        document.getElementById('slot-category-select').value = detectCategory(subj, '');
+      }
+      checkModalConflictPreview();
+    }
+
     function checkModalConflictPreview() {
       const chosenClass = document.getElementById('slot-class-input').value.trim();
+      const chosenRoom = document.getElementById('slot-note-input').value.trim();
       const warnEl = document.getElementById('slot-modal-conflict-warn');
       const curT = state.teachers.find(t => t.id === state.selectedTeacherId);
+      const warnings = [];
+
       if (curT && getUnavailSet(curT).has(editingSlotNum)) {
-        warnEl.textContent = `Amaran: ${curT.name} ditanda tidak tersedia pada slot #${editingSlotNum}.`;
-        warnEl.classList.remove('hidden');
-        return;
+        warnings.push(`${curT.name} ditanda tidak tersedia pada Slot #${editingSlotNum}.`);
       }
-      if (!chosenClass) { warnEl.classList.add('hidden'); return; }
-      const others = state.teachers.filter(t => t.id !== state.selectedTeacherId && t.slots[editingSlotNum]?.className === chosenClass);
-      if (others.length > 0) {
-        warnEl.textContent = `Amaran Konflik: Kelas ${chosenClass} pada Slot #${editingSlotNum} sudah diajar oleh ${others.map(o => o.name).join(', ')}.`;
+
+      if (slotModalContext === 'kelas' && curT && curT.slots[editingSlotNum] && chosenClass) {
+        const curCls = curT.slots[editingSlotNum].className || '';
+        if (curCls.trim().toLowerCase() !== chosenClass.toLowerCase()) {
+          warnings.push(`${curT.name} sedang mengajar ${curCls} pada Slot #${editingSlotNum} (akan ditimpa jika disimpan).`);
+        }
+      }
+
+      if (chosenClass) {
+        const normClass = chosenClass.toLowerCase();
+        const transferringOrig = (slotModalContext === 'kelas' && slotModalOriginalTeacherId !== null && normClass === slotModalTargetClass.trim().toLowerCase());
+        const others = state.teachers.filter(t =>
+          t.id !== state.selectedTeacherId &&
+          !(transferringOrig && t.id === slotModalOriginalTeacherId) &&
+          t.slots[editingSlotNum]?.className?.trim().toLowerCase() === normClass
+        );
+        if (others.length > 0) {
+          warnings.push(`Kelas ${chosenClass} pada Slot #${editingSlotNum} sudah diajar oleh ${others.map(o => o.name).join(', ')}.`);
+        }
+      }
+
+      const roomCap = getActiveRoomCap();
+      if (roomCap > 0 && chosenRoom) {
+        const normRoom = chosenRoom.toLowerCase();
+        const transferringOrig = (slotModalContext === 'kelas' && slotModalOriginalTeacherId !== null && chosenClass.toLowerCase() === slotModalTargetClass.trim().toLowerCase());
+        const roomUsers = state.teachers.filter(t =>
+          t.id !== state.selectedTeacherId &&
+          !(transferringOrig && t.id === slotModalOriginalTeacherId) &&
+          t.slots[editingSlotNum]?.note?.trim().toLowerCase() === normRoom
+        );
+        if (roomUsers.length >= roomCap) {
+          warnings.push(`Bilik khas "${chosenRoom}" telah mencapai had (${roomUsers.length}/${roomCap}) oleh ${roomUsers.map(o => o.name).join(', ')}.`);
+        }
+      }
+
+      if (warnings.length > 0) {
+        warnEl.innerHTML = warnings.map(w => `<div>• ${esc(w)}</div>`).join('');
         warnEl.classList.remove('hidden');
       } else {
+        warnEl.innerHTML = '';
         warnEl.classList.add('hidden');
       }
     }
@@ -2544,6 +3126,9 @@
       const m = document.getElementById('slot-modal');
       m.classList.add('hidden'); m.classList.remove('flex');
       editingSlotNum = null;
+      slotModalContext = 'individu';
+      slotModalOriginalTeacherId = null;
+      slotModalTargetClass = '';
     }
 
     function saveSlotModal() {
@@ -2552,6 +3137,16 @@
       const subject = document.getElementById('slot-subject-input').value.trim();
       const className = document.getElementById('slot-class-input').value.trim();
       if (!subject || !className) { showToast('Sila isi Subjek dan Kelas.', 'error'); return; }
+
+      pushUndo(`Sunting Slot #${editingSlotNum} (${teacher.name})`);
+
+      if (slotModalContext === 'kelas' && slotModalOriginalTeacherId !== null && slotModalOriginalTeacherId !== teacher.id &&
+          className.toLowerCase() === slotModalTargetClass.trim().toLowerCase()) {
+        const origT = state.teachers.find(t => t.id === slotModalOriginalTeacherId);
+        if (origT && origT.slots[editingSlotNum]?.className?.trim().toLowerCase() === slotModalTargetClass.trim().toLowerCase()) {
+          delete origT.slots[editingSlotNum];
+        }
+      }
 
       const prev = teacher.slots[editingSlotNum];
       const unchanged = prev && prev.subject === subject && prev.className === className;
@@ -2573,9 +3168,12 @@
     function clearCurrentSlot() {
       const teacher = state.teachers.find(t => t.id === state.selectedTeacherId);
       if (!teacher || editingSlotNum === null) return;
-      delete teacher.slots[editingSlotNum];
-      state.dirty = true;
-      saveState();
+      if (teacher.slots[editingSlotNum]) {
+        pushUndo(`Kosongkan Slot #${editingSlotNum} (${teacher.name})`);
+        delete teacher.slots[editingSlotNum];
+        state.dirty = true;
+        saveState();
+      }
       closeSlotModal();
       renderAll();
       showToast(`Slot #${editingSlotNum} dikosongkan.`, 'info');
@@ -2592,7 +3190,6 @@
       document.getElementById('tm-target').value = isEdit ? t.targetPeriods : 24;
       document.querySelectorAll('#tm-unavail-days input').forEach(cb => { cb.checked = !!(isEdit && (t.unavailableDays || []).includes(Number(cb.value))); });
       document.getElementById('tm-unavail-slots').value = isEdit ? (t.unavailableSlots || []).join(', ') : '';
-      document.getElementById('tm-kod').value = isEdit ? (t.kod || '') : '';
       document.getElementById('tm-delete-btn').classList.toggle('hidden', !isEdit || state.teachers.length <= 1);
       const m = document.getElementById('teacher-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
@@ -2611,9 +3208,6 @@
       const unavailableDays = Array.from(document.querySelectorAll('#tm-unavail-days input:checked')).map(cb => Number(cb.value));
       const unavailableSlots = parseSlotList(document.getElementById('tm-unavail-slots').value);
       if (unavailableSlots === null) { showToast('Format slot tidak sah. Guna contoh: 1-5, 19, 24-28 (1 hingga 40).', 'error'); return; }
-      const kodRaw = document.getElementById('tm-kod').value.trim().toUpperCase();
-      if (kodRaw && !/^[A-Z0-9_-]{1,12}$/.test(kodRaw)) { showToast('Kod guru hanya huruf, nombor, - atau _ (maks 12 aksara).', 'error'); return; }
-      if (kodRaw && state.teachers.some(x => x.id !== Number(idVal) && x.kod === kodRaw)) { showToast('Kod guru itu sudah digunakan oleh guru lain.', 'error'); return; }
 
       if (idVal) {
         const t = state.teachers.find(x => x.id === Number(idVal));
@@ -2624,12 +3218,11 @@
           if (name !== t.name) state.allocations.forEach(a => { if (a.teacher === t.name) a.teacher = name; });
           t.name = name; t.role = role; t.homeroom = homeroom; t.targetPeriods = target;
           t.unavailableDays = unavailableDays; t.unavailableSlots = unavailableSlots;
-          if (kodRaw) t.kod = kodRaw; else delete t.kod;
         }
       } else {
         const newId = state.teachers.reduce((m, x) => Math.max(m, x.id), 0) + 1;
         if (state.teachers.some(x => x.name === name)) { showToast('Nama guru itu sudah wujud.', 'error'); return; }
-        state.teachers.push({ id: newId, name, role, homeroom, targetPeriods: target, slots: {}, manual: true, unavailableDays, unavailableSlots, ...(kodRaw ? { kod: kodRaw } : {}) });
+        state.teachers.push({ id: newId, name, role, homeroom, targetPeriods: target, slots: {}, manual: true, unavailableDays, unavailableSlots });
         state.selectedTeacherId = newId;
       }
       saveState(); closeTeacherModal(); renderAll();
@@ -2664,113 +3257,56 @@
       saveState(); renderAll();
       showToast('Tetapan rasmi berjaya disimpan.', 'success');
     }
+
     function handleLogoUpload(e) {
       const file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => { state.settings.logoDataUrl = ev.target.result; saveState(); renderAll(); showToast('Logo dimuat naik.', 'success'); };
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 280;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          state.settings.logoDataUrl = canvas.toDataURL('image/png');
+          saveState(); renderAll();
+          showToast('Logo berjaya dimuat naik dan dioptimumkan.', 'success');
+        };
+        img.onerror = () => showToast('Fail gambar logo tidak sah.', 'error');
+        img.src = ev.target.result;
+      };
       reader.readAsDataURL(file);
     }
     function removeLogo() { state.settings.logoDataUrl = ''; saveState(); renderAll(); showToast('Logo dibuang.', 'info'); }
 
     // =========================================================================
-    // EKSPORT KE SISTEM RELIEF (2 fail CSV)
-    //   Senarai Guru : KOD,NAMA,EMEL,PERANAN
-    //   Jadual Induk : HARI,SLOT,KOD_GURU,KELAS,SUBJEK   (SLOT 1-9 dalam hari)
-    // =========================================================================
-    const RELIEF_DAY_LABELS = {
-      nama:   ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'],
-      besar:  ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT'],
-      nombor: ['1', '2', '3', '4', '5']
-    };
-    const RELIEF_NAME_SKIP = new Set(['USTAZ', 'USTAZAH', 'CIKGU', 'TUAN', 'PUAN', 'ENCIK', 'CIK', 'HJ', 'HJH', 'HAJI', 'HAJAH', 'DR', 'BIN', 'BINTI', 'BT', 'BTE', 'B']);
-
-    function deriveTeacherCode(name) {
-      const words = String(name || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').split(/\s+/).filter(w => w && !RELIEF_NAME_SKIP.has(w));
-      return (words.map(w => w[0]).join('').slice(0, 4)) || 'G';
-    }
-    // Pastikan setiap guru ada kod unik (disimpan supaya tidak berubah)
-    function ensureTeacherCodes() {
-      const used = new Set(state.teachers.filter(t => t.kod).map(t => t.kod));
-      let changed = false;
-      state.teachers.forEach(t => {
-        if (t.kod) return;
-        const base = deriveTeacherCode(t.name);
-        let code = base, n = 2;
-        while (used.has(code)) code = base + (n++);
-        t.kod = code; used.add(code); changed = true;
-      });
-      if (changed) saveState();
-    }
-    function csvCell(v) {
-      const s = String(v ?? '');
-      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    }
-    function csvLine(arr) { return arr.map(csvCell).join(','); }
-
-    function buildReliefTeachersCSV() {
-      ensureTeacherCodes();
-      const lines = ['KOD,NAMA,EMEL,PERANAN'];
-      state.teachers.forEach(t => lines.push(csvLine([t.kod, t.name, '', t.role || 'Guru'])));
-      return lines.join('\r\n') + '\r\n';
-    }
-    function buildReliefTimetableCSV(dayFormat) {
-      ensureTeacherCodes();
-      const labels = RELIEF_DAY_LABELS[dayFormat] || RELIEF_DAY_LABELS.nama;
-      const dayFirst = {};
-      for (let s = 1; s <= 40; s++) { const d = SLOT_DAY_MAP[s]; if (dayFirst[d] === undefined) dayFirst[d] = s; }
-      const rows = [];
-      state.teachers.forEach(t => Object.entries(t.slots || {}).forEach(([k, d]) => {
-        const s = Number(k), day = SLOT_DAY_MAP[s];
-        if (day === undefined || !d) return;
-        rows.push({ day, slot: s - dayFirst[day] + 1, kod: t.kod, kelas: d.className, subjek: d.subject });
-      }));
-      rows.sort((a, b) => a.day - b.day || a.slot - b.slot || a.kod.localeCompare(b.kod));
-      const lines = ['HARI,SLOT,KOD_GURU,KELAS,SUBJEK'];
-      rows.forEach(r => lines.push(csvLine([labels[r.day], r.slot, r.kod, r.kelas, r.subjek])));
-      return { text: lines.join('\r\n') + '\r\n', count: rows.length };
-    }
-    function downloadTextFile(filename, text, mime) {
-      const blob = new Blob(['\uFEFF' + text], { type: mime || 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-    function downloadReliefCSV(which) {
-      if (!state.teachers || state.teachers.length === 0) { showToast('Tiada data guru untuk dieksport.', 'error'); return; }
-      const fmt = document.getElementById('relief-day-format')?.value || 'nama';
-      if (which === 'guru' || which === 'kedua') {
-        downloadTextFile('Relief_Senarai_Guru.csv', buildReliefTeachersCSV());
-      }
-      if (which === 'jadual' || which === 'kedua') {
-        const run = () => { const r = buildReliefTimetableCSV(fmt); downloadTextFile('Relief_Jadual_Waktu_Induk.csv', r.text); return r.count; };
-        if (which === 'kedua') setTimeout(run, 700); else run();
-      }
-      const total = state.teachers.reduce((n, t) => n + Object.keys(t.slots || {}).length, 0);
-      showToast(which === 'guru' ? `CSV Senarai Guru dimuat turun (${state.teachers.length} guru).`
-        : which === 'jadual' ? `CSV Jadual Waktu Induk dimuat turun (${total} slot).`
-        : `2 fail CSV dimuat turun: ${state.teachers.length} guru, ${total} slot. Jika hanya satu fail muncul, benarkan muat turun berganda atau klik butang kedua secara berasingan.`, 'success');
-    }
-
-    // =========================================================================
-    // EKSPORT UNTUK SISTEM RELIEF (CSV)
+    // EKSPORT UNTUK SISTEM RELIEF (SATU SISTEM TUNGGAL: KOD = NAMA PENUH GURU)
     // =========================================================================
     function csvField(v) {
       const s = String(v ?? '');
       return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     }
     function csvLine(arr) { return arr.map(csvField).join(','); }
-    function downloadTextFile(filename, text) {
-      const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+    function downloadTextFile(filename, text, mime = 'text/csv;charset=utf-8;') {
+      const content = mime.includes('csv') && !text.startsWith('\uFEFF') ? '\uFEFF' + text : text;
+      const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    // KOD guru ialah nama sebenar (tiada kod dijana), supaya mudah dikesan dalam sistem relief
+
+    // KOD guru ialah nama penuh sebenar guru
     function reliefTeacherCode(t) { return String(t.name || '').trim(); }
     function reliefDayLabel(dayIdx) {
       const fmt = document.getElementById('relief-hari-format')?.value || 'ms';
@@ -2781,13 +3317,29 @@
       if (fmt === 'num') return String(dayIdx + 1);
       return ms[dayIdx];
     }
+
+    // Pemetaan slot 1-40 kepada lajur waktu sebenar harian (1-10)
+    const RELIEF_COLUMN_SLOT_MAP = {
+      1:1, 2:2, 3:3, 4:4, 5:5, 6:7, 7:8, 8:9, 9:10,
+      10:1, 11:2, 12:3, 13:4, 14:5, 15:7, 16:8, 17:9, 18:10,
+      19:2, 20:3, 21:4, 22:5, 23:10,
+      24:1, 25:2, 26:3, 27:4, 28:5, 29:7, 30:8, 31:9, 32:10,
+      33:1, 34:2, 35:3, 36:4, 37:5, 38:6, 39:9, 40:10
+    };
+
     function buildReliefGuruCSV() {
-      const peranan = (document.getElementById('relief-peranan')?.value || '').trim() || 'Guru';
+      const perananInput = (document.getElementById('relief-peranan')?.value || '').trim();
       const lines = [csvLine(['KOD', 'NAMA', 'EMEL', 'PERANAN'])];
-      state.teachers.forEach(t => lines.push(csvLine([reliefTeacherCode(t), t.name, '', peranan])));
-      return { text: lines.join('\n') + '\n', count: state.teachers.length };
+      state.teachers.forEach(t => {
+        const kodNama = reliefTeacherCode(t);
+        const peranan = perananInput || t.role || 'Guru';
+        lines.push(csvLine([kodNama, kodNama, '', peranan]));
+      });
+      return { text: lines.join('\r\n') + '\r\n', count: state.teachers.length };
     }
+
     function buildReliefJadualCSV() {
+      const slotMode = document.getElementById('relief-slot-mode')?.value || 'turutan';
       const dayStart = {};
       for (let s = 1; s <= 40; s++) { const d = SLOT_DAY_MAP[s]; if (dayStart[d] === undefined) dayStart[d] = s; }
       const rows = [];
@@ -2795,13 +3347,18 @@
         const s = Number(k);
         if (!(s >= 1 && s <= 40) || !d || !d.className || !d.subject) return;
         const day = SLOT_DAY_MAP[s];
-        rows.push({ day, slot: s - dayStart[day] + 1, kod: reliefTeacherCode(t), kelas: d.className, subjek: d.subject });
+        let slotNum;
+        if (slotMode === 'global') slotNum = s;
+        else if (slotMode === 'lajur') slotNum = RELIEF_COLUMN_SLOT_MAP[s] || (s - dayStart[day] + 1);
+        else slotNum = s - dayStart[day] + 1;
+        rows.push({ day, slot: slotNum, kod: reliefTeacherCode(t), kelas: d.className, subjek: d.subject });
       }));
       rows.sort((a, b) => a.day - b.day || a.slot - b.slot || a.kod.localeCompare(b.kod));
       const lines = [csvLine(['HARI', 'SLOT', 'KOD_GURU', 'KELAS', 'SUBJEK'])];
       rows.forEach(r => lines.push(csvLine([reliefDayLabel(r.day), r.slot, r.kod, r.kelas, r.subjek])));
-      return { text: lines.join('\n') + '\n', count: rows.length };
+      return { text: lines.join('\r\n') + '\r\n', count: rows.length };
     }
+
     function reliefReady() {
       if (!state.teachers || state.teachers.length === 0) { showToast('Tiada data guru untuk dieksport.', 'error'); return false; }
       const filled = state.teachers.reduce((n, t) => n + Object.keys(t.slots || {}).length, 0);
@@ -2831,7 +3388,6 @@
     // =========================================================================
     // PAPARAN GURU (fail berasingan, baca sahaja, tanpa kod penjana)
     // =========================================================================
-    // Fungsi ini disuntik ke dalam fail paparan dan dijalankan di sana sahaja.
     function viewerMain() {
       const $ = (id) => document.getElementById(id);
       const payload = JSON.parse($('viewer-data').textContent);
@@ -2851,18 +3407,27 @@
       const classNames = () => {
         const set = new Set();
         state.teachers.forEach((t) => Object.values(t.slots).forEach((d) => { if (d.className) set.add(d.className); }));
-        return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'ms', { numeric: true, sensitivity: 'base' }));
       };
       const fw = () => (state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN);
 
       function renderResults() {
         const box = $('v-results');
         const q = $('v-search').value;
-        if (!norm(q)) { box.innerHTML = ''; return; }
         const names = kind === 'guru' ? state.teachers.map((t) => t.name) : classNames();
-        const list = names.filter((n) => matches(n, q)).slice(0, 8);
+        const isQueryEmpty = !norm(q);
+        const list = isQueryEmpty ? names : names.filter((n) => matches(n, q));
+
+        if (isQueryEmpty && selected) { box.innerHTML = ''; return; }
+
+        const headerMsg = isQueryEmpty
+          ? `<div class="text-xs font-bold text-slate-500 px-1 pb-1">Pilih ${kind === 'guru' ? 'Guru' : 'Kelas'} (${list.length}):</div>`
+          : '';
+
         box.innerHTML = list.length
-          ? list.map((n) => `<button type="button" data-name="${esc(n)}" class="v-pick w-full text-left px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 font-semibold text-sm text-slate-800">${esc(n)}</button>`).join('')
+          ? headerMsg + `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">` +
+            list.map((n) => `<button type="button" data-name="${esc(n)}" class="v-pick w-full text-left px-3 py-2.5 rounded-xl ${selected === n ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-white border-slate-200 text-slate-800'} border hover:bg-emerald-50 hover:border-emerald-300 font-semibold text-sm transition-colors">${esc(n)}</button>`).join('') +
+            `</div>`
           : '<div class="px-3 py-2.5 text-sm text-slate-500">Tiada padanan. Semak ejaan nama atau kelas.</div>';
         box.querySelectorAll('.v-pick').forEach((b) => { b.onclick = () => select(b.getAttribute('data-name')); });
       }
@@ -2915,16 +3480,16 @@
         }
         document.title = 'Jadual ' + selected;
         window.addEventListener('afterprint', () => { document.title = oldTitle; }, { once: true });
-        setTimeout(() => window.print(), 100);
+        requestAnimationFrame(() => setTimeout(() => window.print(), 250));
       }
       function setKind(k) {
         kind = k; selected = null;
         $('v-search').value = '';
-        $('v-search').placeholder = k === 'guru' ? 'Taip nama guru...' : 'Taip nama kelas (cth: 4 Abu Bakar)...';
+        $('v-search').placeholder = k === 'guru' ? 'Taip nama guru atau pilih di bawah...' : 'Taip nama kelas (cth: 4 Abu Bakar) atau pilih di bawah...';
         $('v-tab-guru').className = 'v-tab ' + (k === 'guru' ? 'v-on' : 'v-off');
         $('v-tab-kelas').className = 'v-tab ' + (k === 'kelas' ? 'v-on' : 'v-off');
-        $('v-results').innerHTML = ''; $('v-output').innerHTML = '';
-        $('v-search').focus();
+        $('v-output').innerHTML = '';
+        renderResults();
       }
       function setMode(m) {
         state.mode = m;
@@ -2940,7 +3505,8 @@
         $('v-tab-kelas').onclick = () => setKind('kelas');
         $('v-mode-biasa').onclick = () => setMode('biasa');
         $('v-mode-ramadan').onclick = () => setMode('ramadan');
-        $('v-search').oninput = renderResults;
+        $('v-search').onfocus = () => { if (selected && $('v-search').value === selected) { selected = null; } renderResults(); };
+        $('v-search').oninput = () => { selected = null; renderResults(); };
         $('v-search').onkeydown = (e) => {
           if (e.key !== 'Enter') return;
           const first = document.querySelector('#v-results .v-pick');
@@ -2997,17 +3563,21 @@
         'const FRAMEWORK_BIASA = ' + JSON.stringify(FRAMEWORK_BIASA) + ';',
         'const FRAMEWORK_RAMADAN = ' + JSON.stringify(FRAMEWORK_RAMADAN) + ';',
         'let viewUnavail = null;',
+        'let swapSourceSlot = null;',
         'let state = { mode: "biasa", settings: {}, teachers: [], allocations: [] };',
         'const esc = ' + esc.toString() + ';'
       ].join('\n');
-      const fns = [detectCategory, detectDoublePeriodSlots, collectClassSlots, buildTimetableHTML, buildPrintPageHTML, buildClassPrintPageHTML]
-        .map((f) => f.toString()).join('\n\n');
+      const fns = [
+        detectCategory, formatTeacherShortName, detectDoublePeriodSlots,
+        collectClassSlots, buildTimetableHTML, buildPrintPageHTML, buildClassPrintPageHTML
+      ].map((f) => f.toString()).join('\n\n');
       const data = JSON.stringify(payload).replace(/</g, '\\u003c');
       return [
         '<!DOCTYPE html>',
         '<html lang="ms"><head><meta charset="UTF-8" />',
         '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
         '<title>Jadual Waktu ' + esc(payload.meta.schoolName || '') + '</title>',
+        '<link rel="icon" href="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'><rect width=\'32\' height=\'32\' rx=\'8\' fill=\'%23065f46\'/><text x=\'16\' y=\'22\' font-family=\'sans-serif\' font-size=\'16\' font-weight=\'bold\' fill=\'%23fcd34d\' text-anchor=\'middle\'>S</text></svg>" />',
         '<script src="https://cdn.tailwindcss.com/3.4.17"><\/script>',
         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">',
         twEl ? '<script>' + safeJS(twEl.textContent) + '<\/script>' : '',
@@ -3061,27 +3631,17 @@
         }
       } catch (e) { showToast('Gagal menyulitkan data: ' + e.message, 'error'); return; }
       const html = buildViewerHTML(payload);
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'paparan.html';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadTextFile('paparan.html', html, 'text/html;charset=utf-8');
       showToast((password ? 'Fail paparan guru (berkata laluan)' : 'Fail paparan guru') + ' dimuat turun sebagai paparan.html. Muat naik ke tempat hos, gantikan fail lama, kemudian guru tekan Ctrl+F5 atau tarik ke bawah untuk muat semula.', 'success');
     }
 
     function exportDataJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Jadual_SRITI_${state.settings.session.replace(/\s+/g, '_')}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadTextFile(`Jadual_SRITI_${state.settings.session.replace(/\s+/g, '_')}.json`, JSON.stringify(state, null, 2), 'application/json');
       showToast('Fail sandaran JSON dimuat turun.', 'success');
     }
     function importDataJSON(e) {
       const file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
@@ -3096,7 +3656,11 @@
             `Semua data semasa (${curCount} guru) akan digantikan dengan ${res.state.teachers.length} guru dari fail ini. Tindakan ini tidak boleh dibatalkan. Eksport sandaran semasa dahulu jika perlu.` +
             (skipped ? ` ${skipped} entri tidak sah akan diabaikan.` : ''),
             () => {
-              state = res.state; state.dirty = false;
+              state = res.state;
+              undoStack = [];
+              swapSourceSlot = null;
+              const rcEl = document.getElementById('gen-opt-room-cap');
+              if (rcEl) rcEl.value = state.settings.roomCap || 0;
               saveState(); renderAll();
               showToast('Data sandaran berjaya dimuat naik!' + (skipped ? ` (${skipped} entri tidak sah diabaikan)` : ''), skipped ? 'info' : 'success');
             });
@@ -3200,7 +3764,7 @@
       if (!className) { showToast('Tiada kelas dipilih untuk dicetak.', 'error'); return; }
       const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
       document.getElementById('print-area').innerHTML = buildClassPrintPageHTML(className, fw);
-      setTimeout(() => window.print(), 100);
+      requestAnimationFrame(() => setTimeout(() => window.print(), 200));
     }
     function printAllClasses() {
       const classes = getAllUniqueClasses();
@@ -3208,24 +3772,24 @@
       const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
       showToast(`Menyediakan ${classes.length} halaman A4 melintang...`, 'info');
       document.getElementById('print-area').innerHTML = classes.map(c => buildClassPrintPageHTML(c, fw)).join('');
-      setTimeout(() => window.print(), 250);
+      requestAnimationFrame(() => setTimeout(() => window.print(), 250));
     }
     function printCurrentTeacher() {
       const teacher = state.teachers.find(t => t.id === state.selectedTeacherId) || state.teachers[0];
       if (!teacher) return;
       const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
       document.getElementById('print-area').innerHTML = buildPrintPageHTML(teacher, fw);
-      setTimeout(() => window.print(), 100);
+      requestAnimationFrame(() => setTimeout(() => window.print(), 200));
     }
     function printAllTeachers() {
       const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
       showToast(`Menyediakan ${state.teachers.length} halaman A4 melintang...`, 'info');
       document.getElementById('print-area').innerHTML = state.teachers.map(t => buildPrintPageHTML(t, fw)).join('');
-      setTimeout(() => window.print(), 250);
+      requestAnimationFrame(() => setTimeout(() => window.print(), 250));
     }
 
     // =========================================================================
-    // 8. NAVIGASI, PENGESAHAN & TOAST
+    // 8. NAVIGASI, MODAL ESC/BACKDROP, PENGESAHAN & TOAST
     // =========================================================================
     function setMode(mode) {
       state.mode = mode; saveState(); renderAll();
@@ -3233,6 +3797,12 @@
     }
     function switchTab(tabName) {
       state.activeTab = tabName;
+      swapSourceSlot = null;
+      const toggleBtn = document.getElementById('btn-toggle-sidebar');
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', tabName !== 'individu');
+        toggleBtn.classList.toggle('lg:hidden', tabName === 'individu');
+      }
       ['import', 'individu', 'ringkasan', 'kelas', 'tetapan'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (t === 'individu') {
@@ -3249,20 +3819,33 @@
       renderAll();
     }
     function selectTeacher(id) {
-      state.selectedTeacherId = id; saveState(); renderAll();
-      if (window.innerWidth < 1024) document.getElementById('teacher-sidebar').classList.add('hidden');
+      state.selectedTeacherId = id;
+      swapSourceSlot = null;
+      saveState();
+      renderAll();
+      if (window.innerWidth < 1024) {
+        const sb = document.getElementById('teacher-sidebar');
+        sb.classList.add('hidden');
+        sb.classList.remove('flex');
+      }
     }
     function openTeacherFromSummary(id) { state.selectedTeacherId = id; switchTab('individu'); }
     function navigateTeacher(step) {
       const idx = state.teachers.findIndex(t => t.id === state.selectedTeacherId);
       if (idx === -1) return;
       state.selectedTeacherId = state.teachers[(idx + step + state.teachers.length) % state.teachers.length].id;
+      swapSourceSlot = null;
       saveState(); renderAll();
     }
     function setSidebarFilter(f) { state.sidebarFilter = f; renderTeacherSidebar(); }
     function toggleMobileSidebar() {
       const sb = document.getElementById('teacher-sidebar');
-      sb.classList.toggle('hidden'); sb.classList.toggle('flex');
+      const isHidden = sb.classList.contains('hidden');
+      sb.classList.toggle('hidden', !isHidden);
+      sb.classList.toggle('flex', isHidden);
+    }
+    function handleBackdropClose(e, closeFn) {
+      if (e.target === e.currentTarget) closeFn();
     }
     function openConfirmModal(title, message, onConfirm) {
       document.getElementById('confirm-title').textContent = title;
@@ -3281,15 +3864,17 @@
       const t = state.teachers.find(x => x.id === state.selectedTeacherId);
       if (!t) return;
       openConfirmModal('Kosongkan Jadual Guru?', `Semua slot PdP bagi ${t.name} akan dikosongkan.`, () => {
+        pushUndo(`Kosongkan jadual ${t.name}`);
         t.slots = {}; state.dirty = true; saveState(); renderAll(); showToast(`Jadual ${t.name} dikosongkan.`, 'info');
       });
     }
     function confirmResetAll() {
       openConfirmModal('Tetapkan Semula Semua Data?', 'Semua data akan kembali kepada contoh 50 guru asal.', () => {
         localStorage.removeItem(STORAGE_KEY);
+        undoStack = [];
+        swapSourceSlot = null;
         state.allocations = build50TeachersAllocations();
-        runSmartGenerator(true);
-        showToast('Sistem ditetapkan semula.', 'success');
+        runSmartGenerator(false, false);
       });
     }
     function showToast(msg, type = 'info') {
@@ -3301,6 +3886,22 @@
       container.appendChild(toast);
       setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 3200);
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('slot-modal').classList.contains('hidden')) closeSlotModal();
+        else if (!document.getElementById('teacher-modal').classList.contains('hidden')) closeTeacherModal();
+        else if (!document.getElementById('alloc-modal').classList.contains('hidden')) closeAddAllocationModal();
+        else if (!document.getElementById('confirm-modal').classList.contains('hidden')) closeConfirmModal();
+        else if (swapSourceSlot !== null) cancelSwapMode();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && state.activeTab === 'individu' && undoStack.length > 0) {
+          e.preventDefault();
+          performUndo();
+        }
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
