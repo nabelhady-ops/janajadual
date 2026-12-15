@@ -315,12 +315,12 @@
               <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-slate-700">Mod Agihan Double Period:</label>
                 <select id="gen-opt-dp-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                  <option value="fleksibel" selected>Seimbang / Fleksibel (Disyorkan — Tidak semua jadi double)</option>
-                  <option value="maksimum">Maksimum Double Period (Teras & Diniah)</option>
+                  <option value="maksimum" selected>Optimum KSSR &amp; Diniah (Maksimum 2x kecuali baki ganjil)</option>
+                  <option value="fleksibel">Seimbang / Fleksibel (Sebahagian sahaja 2x)</option>
                   <option value="single">Single Period Sahaja (Hanya ikut kolum 'Ya')</option>
                 </select>
                 <p class="text-[11px] text-slate-500 leading-relaxed">
-                  *Mod <b>Seimbang</b>: 4–5 masa dapat 1 blok 2x + baki single; 6+ masa maksimum 2 blok 2x; 2–3 masa berpeluang 1 blok 2x; Elektif kekal single kecuali ditanda <b>Ya</b>.
+                  *Mod <b>Optimum</b>: Semua subjek KSSR (Teras/Elektif) &amp; Diniah berpasangan Double Period (2x); hanya baki waktu ganjil (cth: 3 = 2+1, 5 = 2+2+1) kekal 1 masa.
                 </p>
               </div>
 
@@ -333,6 +333,14 @@
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input id="gen-opt-spread-days" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
                   <span>Agih hari sekata (elak subjek sama berulang hari sama)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer" title="Dikesan melalui Jawatan 'Guru Besar' atau nama 'Disahkan oleh' di Tetapan">
+                  <input id="gen-opt-gb-tuesday" type="checkbox" checked onchange="renderAll()" class="w-4 h-4 accent-emerald-700 rounded" />
+                  <span>Kosongkan hari Selasa untuk Guru Besar</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="gen-opt-daily-min" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
+                  <span>Pastikan setiap guru ada waktu mengajar setiap hari (min. 1)</span>
                 </label>
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
                   <input id="gen-opt-room-cap" type="number" min="0" max="20" value="0" onchange="onRoomCapChanged()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -557,6 +565,13 @@
             <div class="p-3 sm:p-4 overflow-x-auto">
               <div id="interactive-timetable-container" class="min-w-[1120px]">
                 <!-- Jadual HTML dijana oleh JS -->
+              </div>
+            </div>
+
+            <!-- Rumusan Subjek & Jam Kredit Guru -->
+            <div class="px-5 py-4 bg-slate-50/70 border-t border-slate-200 flex justify-center">
+              <div id="active-teacher-subject-summary" class="w-full flex justify-center">
+                <!-- Dijana oleh JS -->
               </div>
             </div>
 
@@ -1151,8 +1166,29 @@
     function getUnavailSet(t) {
       const set = new Set();
       if (!t) return set;
-      (t.unavailableDays || []).forEach(d => { for (let s = 1; s <= 40; s++) if (SLOT_DAY_MAP[s] === d) set.add(s); });
-      (t.unavailableSlots || []).forEach(s => { if (s >= 1 && s <= 40) set.add(s); });
+      (t.unavailableDays || []).forEach(d => { for (let s = 1; s <= MAX_SLOTS; s++) if (SLOT_DAY_MAP[s] === d) set.add(s); });
+      (t.unavailableSlots || []).forEach(s => { if (s >= 1 && s <= MAX_SLOTS) set.add(s); });
+      return set;
+    }
+
+    function isGuruBesar(t) {
+      if (!t) return false;
+      if (/guru\s*besar/i.test(t.role || '')) return true;
+      const appr = (typeof state !== 'undefined' && state?.settings?.apprName) ? state.settings.apprName.trim().toLowerCase() : '';
+      if (appr && t.name && t.name.trim().toLowerCase() === appr) return true;
+      return false;
+    }
+
+    function getEffectiveUnavailSet(t, gbEmptyTuesdayOpt) {
+      const set = getUnavailSet(t);
+      const gbOpt = gbEmptyTuesdayOpt !== undefined
+        ? gbEmptyTuesdayOpt
+        : (document.getElementById('gen-opt-gb-tuesday')?.checked ?? true);
+      if (gbOpt && isGuruBesar(t)) {
+        for (let s = 1; s <= MAX_SLOTS; s++) {
+          if (SLOT_DAY_MAP[s] === 1) set.add(s); // Hari Selasa (indeks 1) dikosongkan
+        }
+      }
       return set;
     }
 
@@ -1289,38 +1325,37 @@
                 { type: 'slot', num: 32 }, { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 },
                 { type: 'fixed', label: "SOLAT JUMAAT / GHADA' / ZOHOR", colspan: 3 },
                 { type: 'slot', num: 38 }, { type: 'slot', num: 39 },
-                { type: 'fixed', label: 'ZN/ZR', colspan: 2 }
+                { type: 'fixed', label: 'ZN/ZR / USRAH', colspan: 2 }
               ]
             }
           ]
         },
         ramadan: {
-          subtitle: 'KERANGKA JADUAL 2027 (MOD RAMADAN • 39 SLOT)',
+          subtitle: 'KERANGKA JADUAL 2027 (MOD RAMADAN • 8.00 PG – 4.00 PTG • 39 SLOT)',
           headers: [
             '8.00-8.30', '8.30-9.00', '9.00-9.30', '9.30-10.00', '10.00-10.30',
             '10.30-11.00', '11.00-11.30', '11.30-12.00', '12.00-12.30', '12.30-1.00',
             '1.00-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00', '3.00-3.30',
-            '3.30-4.00', '4.00-4.30', '4.30-5.00', '5.00'
+            '3.30-4.00', '4.00'
           ],
           rows: [
             {
               day: 'ISNIN',
               cells: [
-                { type: 'fixed-v', label: 'FATUR & SOLAT DHUHA', rowspan: 5 },
-                { type: 'fixed', label: "THABUR & IKHTIBAR USBU'IE", colspan: 3 },
+                { type: 'fixed', label: 'FATUR & SOLAT DHUHA' },
+                { type: 'fixed', label: "THABUR + IKHTIBAR USBU'IE", colspan: 3 },
                 { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 }, { type: 'slot', num: 6 },
-                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 4 },
+                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
                 { type: 'fixed-v', label: 'ZOHOR', rowspan: 4 },
-                { type: 'fixed-v', label: "GHADA'", rowspan: 4 },
                 { type: 'slot', num: 7 }, { type: 'slot', num: 8 },
                 { type: 'fixed', label: 'AQ', colspan: 2 },
-                { type: 'fixed-v', label: 'AAI + ASAR', rowspan: 5 },
                 { type: 'fixed-v', label: 'PULANG', rowspan: 5 }
               ]
             },
             {
               day: 'SELASA',
               cells: [
+                { type: 'fixed', label: 'FATUR & SOLAT DHUHA' },
                 { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
                 { type: 'slot', num: 9 }, { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
                 { type: 'slot', num: 15 }, { type: 'slot', num: 16 },
@@ -1330,6 +1365,7 @@
             {
               day: 'RABU',
               cells: [
+                { type: 'fixed', label: 'FATUR & SOLAT DHUHA' },
                 { type: 'fixed', label: 'KOKURIKULUM', colspan: 3 },
                 { type: 'slot', num: 17 }, { type: 'slot', num: 18 }, { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
                 { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
@@ -1339,6 +1375,7 @@
             {
               day: 'KHAMIS',
               cells: [
+                { type: 'fixed', label: 'FATUR & SOLAT DHUHA' },
                 { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
                 { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 }, { type: 'slot', num: 29 },
                 { type: 'slot', num: 30 }, { type: 'slot', num: 31 },
@@ -1348,11 +1385,12 @@
             {
               day: 'JUMAAT',
               cells: [
-                { type: 'fixed', label: 'HALAQAH HAFAZAN + BACAAN AL-KAHFI', colspan: 3 },
+                { type: 'fixed', label: 'FATUR & SOLAT DHUHA' },
+                { type: 'fixed', label: 'HALAQAH HAFAZAN + AL-KAHFI', colspan: 3 },
                 { type: 'slot', num: 32 }, { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 },
-                { type: 'fixed', label: "SOLAT JUMAAT / GHADA' / ZOHOR", colspan: 3 },
+                { type: 'fixed', label: 'SOLAT JUMAAT' },
                 { type: 'slot', num: 38 }, { type: 'slot', num: 39 },
-                { type: 'fixed', label: 'ZN/ZR', colspan: 2 }
+                { type: 'fixed', label: 'ZN/ZR / USRAH', colspan: 2 }
               ]
             }
           ]
@@ -1762,7 +1800,7 @@
       settings: {
         schoolName: 'SRITI AL-MUSTAQIM GOMBAK',
         session: 'SESI 2027',
-        prepName: 'Hosnatan binti Salleh',
+        prepName: 'MUHAMMAD NABIL BIN AB HADI',
         prepTitle: 'PK Akademik & Pentadbiran, SRITI Al-Mustaqim Gombak',
         apprName: 'Mohd Hamzi bin Mohamed Abdul Hanif',
         apprTitle: 'Guru Besar, SRITI Al-Mustaqim Gombak',
@@ -2056,7 +2094,8 @@
       if (opts.dpMode === 'single') return 0;
       if (!opts.prioritizeTerasDiniah) return 0;
 
-      const isPriority = (alloc.category === 'Teras' || alloc.category === 'Diniah');
+      const isKssrElektif = /\b(rbt|psv|pj|pk|pjk|pjpk|tmk)\b|sejarah|muzik|jasmani|kesihatan|seni|reka bentuk/i.test(alloc.subject || '');
+      const isPriority = (alloc.category === 'Teras' || alloc.category === 'Diniah' || isKssrElektif);
       if (!isPriority) return 0;
 
       if (opts.dpMode === 'maksimum') return Math.floor(p / 2);
@@ -2122,7 +2161,32 @@
         const newV = oldV + delta;
         if (oldV > maxPerDay) softScore -= (oldV - maxPerDay) * 4;
         if (newV > maxPerDay) softScore += (newV - maxPerDay) * 4;
+        if (opts.ensureDailyTeaching) {
+          if (oldV === 0 && newV > 0) softScore -= 50;
+          else if (oldV > 0 && newV === 0) softScore += 50;
+        }
         if (newV === 0) tDay.delete(key); else tDay.set(key, newV);
+      };
+
+      // Kira hari tersedia setiap guru untuk peraturan min. 1 waktu sehari
+      const teacherAvailDays = {};
+      const allTeacherNames = new Set(allocs.map(a => a.teacher));
+      (fixedGrouped || []).forEach(f => allTeacherNames.add(f.teacher));
+      allTeacherNames.forEach(tName => {
+        const ua = unavail[tName];
+        const days = [];
+        for (let d = 0; d < 5; d++) {
+          let hasAvail = false;
+          for (let s = 1; s <= MAX_SLOTS; s++) {
+            if (SLOT_DAY_MAP[s] === d && (!ua || !ua.has(s))) { hasAvail = true; break; }
+          }
+          if (hasAvail) days.push(d);
+        }
+        teacherAvailDays[tName] = days;
+      });
+      const hasMissingDay = (tName) => {
+        const days = teacherAvailDays[tName] || [];
+        return days.some(d => (tDay.get(tName + '|' + d) || 0) === 0);
       };
 
       const teacherLoad = {};
@@ -2207,7 +2271,9 @@
         const day = SLOT_DAY_MAP[cells[0]];
         let c = 0;
         if (opts.spreadDays && (dayCS.get(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + day) || 0) > 0) c += 10;
-        const over = (tDay.get(t.teacher + '|' + day) || 0) + t.size - maxPerDay;
+        const curDayCount = tDay.get(t.teacher + '|' + day) || 0;
+        if (opts.ensureDailyTeaching && curDayCount === 0) c -= 50;
+        const over = curDayCount + t.size - maxPerDay;
         if (over > 0) c += over * 4;
         return c;
       };
@@ -2263,9 +2329,18 @@
       let failed = [];
       for (const t of tasks) { if (!tryPlace(t, 1, new Set())) failed.push(t); }
 
+      // Cuba tempatkan semula blok Double Period (size=2) dengan carian ejection lebih dalam sebelum dipecah
+      const stillFailed = [];
+      for (const t of failed) {
+        if (t.size === 2 && tryPlace(t, 3, new Set())) continue;
+        stillFailed.push(t);
+      }
+
+      let splitDPCount = 0;
       const queue = [];
-      failed.forEach(t => {
+      stillFailed.forEach(t => {
         if (t.size === 2) {
+          splitDPCount++;
           for (let i = 0; i < 2; i++) { const s = { ...t, id: nextId++, size: 1, cells: null }; tasks.push(s); queue.push(s); }
           t.split = true;
         } else queue.push(t);
@@ -2296,7 +2371,12 @@
       // Fasa tukar-ganti O(1) menggunakan softScore
       for (let pass = 0; pass < 4; pass++) {
         let improved = 0;
-        const bad = placedNow.filter(t => (dayCS.get(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + SLOT_DAY_MAP[t.cells[0]]) || 0) > 1);
+        const bad = placedNow.filter(t => {
+          const d = SLOT_DAY_MAP[t.cells[0]];
+          if ((dayCS.get(t.className.toLowerCase() + '|' + normalizeSubjectMatchKey(t.subject) + '|' + d) || 0) > 1) return true;
+          if (opts.ensureDailyTeaching && hasMissingDay(t.teacher) && (tDay.get(t.teacher + '|' + d) || 0) >= 2) return true;
+          return false;
+        });
         for (const t of shuffle(bad)) {
           const old = t.cells;
           let done = false;
@@ -2323,7 +2403,15 @@
       }
 
       const final = tasks.filter(t => t.cells && !t.split).concat(fixedTasks);
-      return { lockConflicts, tasks: final, unplaced: unplacedTasks, score: unplacedTasks.length * 1000 + softScore, soft: softScore };
+      let missingDaily = 0;
+      if (opts.ensureDailyTeaching) {
+        allTeacherNames.forEach(tName => {
+          const days = teacherAvailDays[tName] || [];
+          const totalPlacedForT = days.reduce((s, d) => s + (tDay.get(tName + '|' + d) || 0), 0);
+          if (totalPlacedForT >= days.length && hasMissingDay(tName)) missingDaily++;
+        });
+      }
+      return { lockConflicts, tasks: final, unplaced: unplacedTasks, missingDaily, splitDPCount, score: unplacedTasks.length * 1000 + missingDaily * 200 + splitDPCount * 30 + softScore, soft: softScore };
     }
 
     function solveTimetableSync(allocs, opts, validPairs, maxMs, maxAttempts, fixedGrouped) {
@@ -2333,7 +2421,7 @@
         const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
         attempts++;
         if (!best || r.score < best.score) best = r;
-        if (best.unplaced.length === 0 && attempts >= 8) break;
+        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8) break;
         if (Date.now() - t0 > maxMs) break;
       }
       best.attempts = attempts;
@@ -2348,11 +2436,11 @@
         const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
         attempts++;
         if (!best || r.score < best.score) best = r;
-        if (attempts % 3 === 0 || (best.unplaced.length === 0 && attempts >= 8)) {
+        if (attempts % 3 === 0 || (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8)) {
           if (onProgress) onProgress(attempts, maxAttempts, best.unplaced.length);
           await new Promise(res => setTimeout(res, 0));
         }
-        if (best.unplaced.length === 0 && attempts >= 8) break;
+        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8) break;
         if (Date.now() - t0 > maxMs) break;
       }
       best.attempts = attempts;
@@ -2368,6 +2456,8 @@
         dpMode: document.getElementById('gen-opt-dp-mode')?.value || 'fleksibel',
         keepBothModes: document.getElementById('gen-opt-both-modes')?.checked ?? true,
         spreadDays: document.getElementById('gen-opt-spread-days')?.checked ?? true,
+        gbEmptyTuesday: document.getElementById('gen-opt-gb-tuesday')?.checked ?? true,
+        ensureDailyTeaching: document.getElementById('gen-opt-daily-min')?.checked ?? true,
         roomCap,
         maxPerDay: 7,
         unavailable: {}
@@ -2403,12 +2493,12 @@
       fixedSlots.forEach(f => nameSet.add(f.teacher));
       (state.teachers || []).forEach(t => { if (t.manual) nameSet.add(t.name); });
       const teacherNames = Array.from(nameSet);
-      (state.teachers || []).forEach(t => { const u = getUnavailSet(t); if (u.size) opts.unavailable[t.name] = u; });
 
-      // Kekalkan targetPeriods asal guru (tidak ditimpa)
+      // Kekalkan targetPeriods asal guru (tidak ditimpa) & kira ketersediaan efektif (termasuk Selasa GB)
+      const gbNames = [];
       const newTeachers = teacherNames.map((name, idx) => {
         const o = oldByName[name];
-        return {
+        const tObj = {
           id: idx + 1, name,
           role: o ? o.role : 'Guru Akademik & Diniah',
           homeroom: o ? o.homeroom : 'Tiada',
@@ -2418,7 +2508,12 @@
           ...(o && o.unavailableDays && o.unavailableDays.length ? { unavailableDays: o.unavailableDays } : {}),
           ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {})
         };
+        const u = getEffectiveUnavailSet(tObj, opts.gbEmptyTuesday);
+        if (u.size) opts.unavailable[name] = u;
+        if (opts.gbEmptyTuesday && isGuruBesar(tObj)) gbNames.push(name);
+        return tObj;
       });
+      opts.gbNames = gbNames;
 
       return { opts, validPairs, activeAllocs, fixedGrouped, newTeachers, lockedExtra };
     }
@@ -2447,10 +2542,26 @@
 
       const unplaced = best.unplaced;
       const warnings = [];
+      const missingDailyTeachers = [];
       newTeachers.forEach(t => {
-        const avail = MAX_SLOTS - (opts.unavailable[t.name] ? opts.unavailable[t.name].size : 0);
+        const ua = opts.unavailable[t.name];
+        const avail = MAX_SLOTS - (ua ? ua.size : 0);
         const load = Object.keys(t.slots).length + unplaced.filter(u => u.teacher === t.name).length;
         if (load > avail) warnings.push(`${t.name}: ${load} masa tetapi hanya ${avail} slot tersedia`);
+        if (opts.ensureDailyTeaching && Object.keys(t.slots).length > 0) {
+          const emptyDays = [];
+          for (let d = 0; d < 5; d++) {
+            let hasAvailSlot = false, hasClass = false;
+            for (let s = 1; s <= MAX_SLOTS; s++) {
+              if (SLOT_DAY_MAP[s] === d) {
+                if (!ua || !ua.has(s)) hasAvailSlot = true;
+                if (t.slots[s]) hasClass = true;
+              }
+            }
+            if (hasAvailSlot && !hasClass) emptyDays.push(DAY_NAMES[d]);
+          }
+          if (emptyDays.length > 0) missingDailyTeachers.push(`${t.name} (${emptyDays.join(', ')})`);
+        }
       });
 
       const lockedKept = best.tasks.filter(t => t.fixed).reduce((n, t) => n + t.cells.length, 0);
@@ -2468,7 +2579,8 @@
       const totalRequested = state.allocations.reduce((sum, a) => sum + a.periods, 0) + lockedExtra;
       renderGenerationReport({
         warnings, lockedKept, lockedDropped, totalRequested, placedSlots,
-        dpTerasCount, dpDiniahCount, dpElektifCount, unplaced, attempts: best.attempts, ms: best.ms
+        dpTerasCount, dpDiniahCount, dpElektifCount, unplaced, attempts: best.attempts, ms: best.ms,
+        gbNames: opts.gbNames || [], missingDailyTeachers, ensureDailyTeaching: opts.ensureDailyTeaching
       });
       renderAll();
 
@@ -2571,6 +2683,17 @@
             <div class="text-lg font-extrabold ${rep.unplaced.length > 0 ? 'text-red-700' : 'text-amber-900'} mt-0.5">${rep.unplaced.length} <span class="text-xs font-semibold">slot</span></div>
           </div>
         </div>
+        ${rep.gbNames && rep.gbNames.length ? `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <b>Guru Besar (Selasa dikosongkan):</b> ${rep.gbNames.map(esc).join(', ')}.
+          </div>` : ''}
+        ${rep.ensureDailyTeaching ? `
+          <div class="p-3 rounded-xl ${rep.missingDailyTeachers && rep.missingDailyTeachers.length ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} border text-xs">
+            ${rep.missingDailyTeachers && rep.missingDailyTeachers.length
+              ? `<b>Guru tiada waktu pada hari tertentu (${rep.missingDailyTeachers.length}):</b> ${rep.missingDailyTeachers.slice(0, 6).map(esc).join('; ')}${rep.missingDailyTeachers.length > 6 ? ' ...' : ''}.`
+              : `<b>Taburan Harian Guru:</b> Semua guru mempunyai sekurang-kurangnya 1 waktu mengajar pada setiap hari tersedia.`
+            }
+          </div>` : ''}
         ${rep.warnings && rep.warnings.length ? `
           <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
             <b>Amaran beban vs ketersediaan:</b> ${rep.warnings.slice(0, 6).map(esc).join('; ')}${rep.warnings.length > 6 ? ' ...' : ''}.
@@ -2616,7 +2739,7 @@
       };
 
       state.teachers.forEach(t => {
-        const unavail = getUnavailSet(t);
+        const unavail = getEffectiveUnavailSet(t);
         Object.entries(t.slots || {}).forEach(([slotStr, data]) => {
           if (!data || !data.className) return;
           const slotNum = Number(slotStr);
@@ -2797,10 +2920,12 @@
       const logo = typeof s.logoDataUrl === 'string' && s.logoDataUrl.length <= 1500000 &&
         /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+$/.test(s.logoDataUrl) ? s.logoDataUrl : '';
       const rc = int(s.roomCap);
+      const rawPrepName = str(s.prepName, 120, b.prepName);
+      const prepName = /^hosnatan\b/i.test(rawPrepName) ? 'MUHAMMAD NABIL BIN AB HADI' : rawPrepName;
       const settings = {
         schoolName: str(s.schoolName, 120, b.schoolName) || b.schoolName,
         session: str(s.session, 60, b.session) || b.session,
-        prepName: str(s.prepName, 120, b.prepName),
+        prepName,
         prepTitle: str(s.prepTitle, 160, b.prepTitle),
         apprName: str(s.apprName, 120, b.apprName),
         apprTitle: str(s.apprTitle, 160, b.apprTitle),
@@ -3108,9 +3233,52 @@
       document.getElementById('grid-banner-title').textContent = `JADUAL GURU ${state.settings.session} ${state.mode === 'ramadan' ? '(RAMADAN)' : ''} — ${state.settings.schoolName}`;
 
       updateUndoAndSwapUI();
-      viewUnavail = getUnavailSet(teacher);
+      viewUnavail = getEffectiveUnavailSet(teacher);
       document.getElementById('interactive-timetable-container').innerHTML = buildTimetableHTML(fw, teacher.slots, tConfMap, dpSlots, 'teacher', false);
       viewUnavail = null;
+      const subjSumEl = document.getElementById('active-teacher-subject-summary');
+      if (subjSumEl) subjSumEl.innerHTML = buildTeacherSubjectSummaryHTML(teacher.slots, false);
+    }
+
+    function buildTeacherSubjectSummaryHTML(slots, isPrint) {
+      const subjMap = {};
+      let total = 0;
+      Object.values(slots || {}).forEach(s => {
+        if (!s || !s.subject) return;
+        total++;
+        const label = s.className ? `${s.subject} ${s.className}` : s.subject;
+        if (!subjMap[label]) subjMap[label] = 0;
+        subjMap[label]++;
+      });
+      const entries = Object.entries(subjMap).sort((a, b) => a[0].localeCompare(b[0], 'ms', { numeric: true }));
+      if (entries.length === 0) {
+        return `<span class="text-slate-400 italic ${isPrint ? 'text-[8px]' : 'text-xs'}">Tiada waktu mengajar.</span>`;
+      }
+      const pad = isPrint ? 'padding:2px 10px;' : 'padding:6px 16px;';
+      const fSize = isPrint ? 'font-size:8.5px;' : 'font-size:12px;';
+      const bCol = isPrint ? '#334155' : '#64748b';
+      const rows = entries.map(([label, count]) =>
+        `<tr>
+          <td style="border:1px solid ${bCol};${pad}text-align:center;font-weight:500;">${esc(label)}</td>
+          <td style="border:1px solid ${bCol};${pad}text-align:center;font-weight:500;">${count}</td>
+        </tr>`
+      ).join('');
+      return `
+        <table style="border-collapse:collapse;margin:0 auto;background:#ffffff;color:#0f172a;${fSize}">
+          <thead>
+            <tr style="background:#f8fafc;">
+              <th style="border:1px solid ${bCol};${pad}text-align:center;font-weight:800;">MATA PELAJARAN</th>
+              <th style="border:1px solid ${bCol};${pad}text-align:center;font-weight:800;">KREDIT MASA</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr style="background:#f8fafc;">
+              <td style="border:1px solid ${bCol};${pad}text-align:center;font-weight:800;">JUMLAH</td>
+              <td style="border:1px solid ${bCol};${pad}text-align:center;font-weight:800;">${total}</td>
+            </tr>
+          </tbody>
+        </table>`;
     }
 
     // Pembina HTML Grid Jadual (interactiveMode: false | 'teacher' | 'class')
@@ -3329,7 +3497,7 @@
         state.selectedTeacherId = entry.teacherId;
       } else {
         slotModalOriginalTeacherId = null;
-        const freeT = state.teachers.find(t => !t.slots[slotNum] && !getUnavailSet(t).has(slotNum))
+        const freeT = state.teachers.find(t => !t.slots[slotNum] && !getEffectiveUnavailSet(t).has(slotNum))
           || state.teachers.find(t => !t.slots[slotNum])
           || state.teachers[0];
         if (freeT) state.selectedTeacherId = freeT.id;
@@ -3454,7 +3622,7 @@
           const curSlot = t.slots[slotNum];
           let status = '';
           if (t.id === slotModalOriginalTeacherId) status = ' (Semasa)';
-          else if (!curSlot) status = getUnavailSet(t).has(slotNum) ? ' (Tidak tersedia)' : ' (Kosong)';
+          else if (!curSlot) status = getEffectiveUnavailSet(t).has(slotNum) ? ' (Tidak tersedia)' : ' (Kosong)';
           else status = ` (Mengajar: ${curSlot.className})`;
           return `<option value="${t.id}">${esc(t.name + status)}</option>`;
         }).join('');
@@ -3525,7 +3693,7 @@
       const curT = state.teachers.find(t => t.id === state.selectedTeacherId);
       const warnings = [];
 
-      if (curT && getUnavailSet(curT).has(editingSlotNum)) {
+      if (curT && getEffectiveUnavailSet(curT).has(editingSlotNum)) {
         warnings.push(`${curT.name} ditanda tidak tersedia pada Slot #${editingSlotNum}.`);
       }
 
@@ -4041,6 +4209,7 @@
               <button id="v-print" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs shadow-sm">Cetak / Simpan PDF</button>
             </div>
             <div class="overflow-x-auto p-2">${buildTimetableHTML(fw(), slots, conflicts, dp, false, false)}</div>
+            ${kind === 'guru' ? `<div class="px-4 py-3 bg-slate-50/70 border-t border-slate-100 flex justify-center">${buildTeacherSubjectSummaryHTML(slots, false)}</div>` : ''}
             <div class="px-4 py-3 text-[11px] text-slate-500 border-t border-slate-100">Untuk PDF: tekan "Cetak / Simpan PDF", kemudian pilih "Save as PDF" sebagai pencetak. Pilih orientasi Landscape dan hidupkan "Background graphics".</div>
           </div>`;
         $('v-print').onclick = doPrint;
@@ -4147,7 +4316,7 @@
         'const esc = ' + esc.toString() + ';'
       ].join('\n');
       const fns = [
-        detectCategory, formatTeacherShortName, detectDoublePeriodSlots,
+        detectCategory, formatTeacherShortName, detectDoublePeriodSlots, buildTeacherSubjectSummaryHTML,
         collectClassSlots, buildTimetableHTML, buildPrintPageHTML, buildClassPrintPageHTML
       ].map((f) => f.toString()).join('\n\n');
       const data = JSON.stringify(payload).replace(/</g, '\\u003c');
@@ -4275,6 +4444,9 @@
             </div>
             <div class="bg-amber-200 border border-slate-700 text-center font-extrabold text-[10px] py-1 mb-1.5 uppercase tracking-wide">${fw.subtitle}</div>
             ${buildTimetableHTML(fw, teacher.slots, null, dpSlots, false, true)}
+            <div class="mt-2 flex justify-center">
+              ${buildTeacherSubjectSummaryHTML(teacher.slots, true)}
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-16 mt-4 pt-2 px-8 text-[10px]">
             <div>
