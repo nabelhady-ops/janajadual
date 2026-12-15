@@ -367,9 +367,9 @@
             <!-- Beban Kelas -->
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <h3 id="import-class-load-heading" class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <i data-lucide="school" class="w-4 h-4 text-emerald-700"></i>
-                  Semakan Beban Kelas (Had 40)
+                  Semakan Beban Kelas (Had 39)
                 </h3>
                 <span id="import-class-count" class="text-[11px] font-bold text-slate-500">0 Kelas</span>
               </div>
@@ -549,7 +549,7 @@
               </div>
               <div class="flex items-center gap-2 text-xs text-emerald-100 bg-white/10 px-3 py-1.5 rounded-xl">
                 <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-amber-300"></i>
-                <span>Klik untuk sunting • Seret &amp; lepas (drag) untuk tukar slot</span>
+                <span id="grid-slot-hint">Klik untuk sunting • Seret &amp; lepas (drag) untuk tukar slot</span>
               </div>
             </div>
 
@@ -721,6 +721,50 @@
           </div>
         </div>
 
+        <!-- Preset Kerangka Jadual -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="layout-grid" class="w-5 h-5 text-emerald-700"></i>
+                Preset Kerangka Jadual (Masa &amp; Slot)
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tukar kerangka jadual (contoh: 2027 39-slot atau 2026 40-slot), import daripada CSV Tapak Jadual, atau bina preset tersuai tanpa ubah kod.</p>
+            </div>
+            <span id="active-preset-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">39 Slot</span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Pilih Preset Kerangka Aktif</label>
+              <select id="preset-selector" onchange="onPresetSelectorChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <!-- Dijana oleh JS -->
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="openPresetModal('new')" class="py-2.5 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Bina Baharu
+              </button>
+              <button onclick="openPresetModal('edit')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                Sunting / Klon
+              </button>
+              <label class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                Import CSV Tapak
+                <input id="preset-csv-file" type="file" accept=".csv,.txt" onchange="handlePresetCSVUpload(event)" class="hidden" />
+              </label>
+              <button id="btn-delete-preset" onclick="deleteSelectedPreset()" disabled class="py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:pointer-events-none text-red-700 border border-red-200 font-bold flex items-center justify-center gap-1.5 transition-colors">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                Padam
+              </button>
+            </div>
+            <p id="preset-info-text" class="text-[11px] text-slate-500 leading-relaxed"></p>
+          </div>
+        </div>
+
         <!-- Eksport untuk Sistem Relief (SATU KAD TUNGGAL - KOD = NAMA PENUH GURU) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="border-b border-slate-100 pb-3">
@@ -746,9 +790,9 @@
           <div class="text-xs">
             <label class="block font-bold text-slate-700">Penomboran SLOT dalam Jadual Induk
               <select id="relief-slot-mode" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
-                <option value="turutan">Turutan PdP Harian (Isnin/Selasa/Khamis: 1–9, Rabu: 1–5, Jumaat: 1–8)</option>
-                <option value="lajur">Selari Waktu Jam Sebenar (Lajur 1–10; Rabu = 2–5 &amp; 10, Jumaat = 1–6 &amp; 9–10)</option>
-                <option value="global">Nombor Slot Global (1–40)</option>
+                <option id="relief-opt-turutan" value="turutan">Turutan PdP Harian (1, 2, 3... mengikut hari)</option>
+                <option id="relief-opt-lajur" value="lajur">Selari Lajur Waktu Sebenar</option>
+                <option id="relief-opt-global" value="global">Nombor Slot Global (1–39)</option>
               </select>
             </label>
           </div>
@@ -1009,6 +1053,53 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL PENYUNTING PRESET KERANGKA ==================== -->
+  <div id="preset-modal" onclick="handleBackdropClose(event, closePresetModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-up">
+      <div class="px-5 py-3.5 bg-emerald-800 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold" id="preset-modal-title">Bina / Sunting Preset Kerangka</h3>
+          <p class="text-[11px] text-emerald-200">Tentukan lajur masa, nombor slot PdP, dan aktiviti tetap bagi 5 hari persekolahan.</p>
+        </div>
+        <button onclick="closePresetModal()" class="p-1.5 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs overflow-y-auto">
+        <input type="hidden" id="pm-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nama Preset</label>
+            <input id="pm-name" type="text" placeholder="Contoh: Kerangka 2027 (39 Slot)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tajuk Kerangka (Mod Biasa)</label>
+            <input id="pm-subtitle" type="text" placeholder="KERANGKA JADUAL 2027 (MOD BIASA • 8.00 PG – 5.00 PTG)" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Lajur Masa (dipisahkan dengan koma)</label>
+          <input id="pm-headers" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-[11px]" />
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+          <b>Panduan baris hari:</b> Masukkan sel mengikut bilangan lajur masa di atas (dipisahkan koma).
+          <b>Nombor</b> (cth: <code>1</code>, <code>2</code>) = Slot PdP • <b>Teks</b> = Aktiviti tetap •
+          <b>Sel kosong</b> selepas teks (cth: <code>THABUR, , </code>) = cantum lebar (colspan) •
+          <code>^</code> = sambung menegak dari hari atas (rowspan).
+        </div>
+        <div class="space-y-2">
+          <div><label class="font-bold text-slate-700">ISNIN</label><input id="pm-day-0" type="text" class="mt-0.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-[11px]" /></div>
+          <div><label class="font-bold text-slate-700">SELASA</label><input id="pm-day-1" type="text" class="mt-0.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-[11px]" /></div>
+          <div><label class="font-bold text-slate-700">RABU</label><input id="pm-day-2" type="text" class="mt-0.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-[11px]" /></div>
+          <div><label class="font-bold text-slate-700">KHAMIS</label><input id="pm-day-3" type="text" class="mt-0.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-[11px]" /></div>
+          <div><label class="font-bold text-slate-700">JUMAAT</label><input id="pm-day-4" type="text" class="mt-0.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-[11px]" /></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <button onclick="closePresetModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-white">Batal</button>
+        <button onclick="savePresetModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Simpan &amp; Guna Preset</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PENGESAHAN TERSUAI ==================== -->
   <div id="confirm-modal" onclick="handleBackdropClose(event, closeConfirmModal)" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-5 space-y-4 animate-fade-up">
@@ -1132,163 +1223,481 @@
       return parts.slice(0, 2).join(' ');
     }
 
-    // Pemetaan Hari bagi setiap Slot 1..40
-    const SLOT_DAY_MAP = {};
-    for (let i = 1; i <= 9; i++) SLOT_DAY_MAP[i] = 0;   // Isnin
-    for (let i = 10; i <= 18; i++) SLOT_DAY_MAP[i] = 1; // Selasa
-    for (let i = 19; i <= 23; i++) SLOT_DAY_MAP[i] = 2; // Rabu
-    for (let i = 24; i <= 32; i++) SLOT_DAY_MAP[i] = 3; // Khamis
-    for (let i = 33; i <= 40; i++) SLOT_DAY_MAP[i] = 4; // Jumaat
-
-    // Pasangan slot berturut yang sah (tidak rentas AQ / Qailullah / Zohor / Usrah)
-    const ADJACENT_PAIRS_BIASA = [
-      [1,2],[2,3],[3,4],[4,5], [6,7],[7,8],[8,9],
-      [10,11],[11,12],[12,13],[13,14], [15,16],[16,17],[17,18],
-      [19,20],[20,21],[21,22],
-      [24,25],[25,26],[26,27],[27,28], [29,30],[30,31],[31,32],
-      [33,34],[34,35],[35,36],[36,37],[37,38], [39,40]
-    ];
-    // Kekal berturut di KEDUA-DUA Mod (Biasa & Ramadan)
-    const ADJACENT_PAIRS_BOTH = [
-      [1,2],[2,3],[3,4],[4,5], [7,8],[8,9],
-      [10,11],[11,12],[12,13],[13,14], [16,17],[17,18],
-      [19,20],[20,21],[21,22],
-      [24,25],[25,26],[26,27],[27,28], [30,31],[31,32],
-      [33,34],[34,35],[35,36],[36,37],[37,38]
-    ];
-
-    // Definisi Struktur Mod Biasa (18 Kolum)
-    const FRAMEWORK_BIASA = {
-      subtitle: 'KERANGKA JADUAL (MOD BIASA • 8.00 PG – 5.00 PTG)',
-      headers: [
-        '8.00-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15', '10.15-10.45',
-        '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45', '12.45-1.15',
-        '1.15-1.30', '1.30-2.30', '2.30-3.00', '3.00-3.30', '3.30-4.00',
-        '4.00-4.30', '4.30-4.45', '4.45-5.00'
-      ],
-      rows: [
-        {
-          day: 'ISNIN',
-          cells: [
-            { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA & FATUR', rowspan: 5 },
-            { type: 'fixed', label: 'THABUR', colspan: 2 },
-            { type: 'fixed', label: "IKHTIBAR USBUI'E" },
-            { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
-            { type: 'fixed-r', label: "GHADA' & SOLAT ZOHOR", rowspan: 5 },
-            { type: 'slot', num: 6 }, { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
-            { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 },
-            { type: 'fixed-v', label: 'SOLAT ASAR', rowspan: 5 }
+    // =========================================================================
+    // PRESET KERANGKA JADUAL (2027 39-SLOT & 2026 40-SLOT + PRESET TERSUAI)
+    // =========================================================================
+    const BUILTIN_PRESETS = {
+      sriti_2027: {
+        id: 'sriti_2027',
+        name: 'Kerangka Baharu 2027 (39 Slot • 30 Minit)',
+        builtin: true,
+        biasa: {
+          subtitle: 'KERANGKA JADUAL 2027 (MOD BIASA • 8.00 PG – 5.00 PTG)',
+          headers: [
+            '8.00-8.30', '8.30-9.00', '9.00-9.30', '9.30-10.00', '10.00-10.30',
+            '10.30-11.00', '11.00-11.30', '11.30-12.00', '12.00-12.30', '12.30-1.00',
+            '1.00-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00', '3.00-3.30',
+            '3.30-4.00', '4.00-4.30', '4.30-5.00', '5.00'
+          ],
+          rows: [
+            {
+              day: 'ISNIN',
+              cells: [
+                { type: 'fixed-v', label: 'FATUR & SOLAT DHUHA', rowspan: 5 },
+                { type: 'fixed', label: "THABUR & IKHTIBAR USBU'IE", colspan: 3 },
+                { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 }, { type: 'slot', num: 6 },
+                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 4 },
+                { type: 'fixed-v', label: 'ZOHOR', rowspan: 4 },
+                { type: 'fixed-v', label: "GHADA'", rowspan: 4 },
+                { type: 'slot', num: 7 }, { type: 'slot', num: 8 },
+                { type: 'fixed', label: 'AQ', colspan: 2 },
+                { type: 'fixed-v', label: 'AAI + ASAR', rowspan: 5 },
+                { type: 'fixed-v', label: 'PULANG', rowspan: 5 }
+              ]
+            },
+            {
+              day: 'SELASA',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 9 }, { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+                { type: 'slot', num: 15 }, { type: 'slot', num: 16 },
+                { type: 'fixed', label: 'AQ', colspan: 2 }
+              ]
+            },
+            {
+              day: 'RABU',
+              cells: [
+                { type: 'fixed', label: 'KOKURIKULUM', colspan: 3 },
+                { type: 'slot', num: 17 }, { type: 'slot', num: 18 }, { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 23 }
+              ]
+            },
+            {
+              day: 'KHAMIS',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 }, { type: 'slot', num: 29 },
+                { type: 'slot', num: 30 }, { type: 'slot', num: 31 },
+                { type: 'fixed', label: 'AQ', colspan: 2 }
+              ]
+            },
+            {
+              day: 'JUMAAT',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN + BACAAN AL-KAHFI', colspan: 3 },
+                { type: 'slot', num: 32 }, { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 },
+                { type: 'fixed', label: "SOLAT JUMAAT / GHADA' / ZOHOR", colspan: 3 },
+                { type: 'slot', num: 38 }, { type: 'slot', num: 39 },
+                { type: 'fixed', label: 'ZN/ZR', colspan: 2 }
+              ]
+            }
           ]
         },
-        {
-          day: 'SELASA',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 15 }, { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
-          ]
-        },
-        {
-          day: 'RABU',
-          cells: [
-            { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
-            { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 23 }
-          ]
-        },
-        {
-          day: 'KHAMIS',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 29 }, { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
-          ]
-        },
-        {
-          day: 'JUMAAT',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
-            { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
-            { type: 'slot', num: 39 }, { type: 'slot', num: 40 }
+        ramadan: {
+          subtitle: 'KERANGKA JADUAL 2027 (MOD RAMADAN • 39 SLOT)',
+          headers: [
+            '8.00-8.30', '8.30-9.00', '9.00-9.30', '9.30-10.00', '10.00-10.30',
+            '10.30-11.00', '11.00-11.30', '11.30-12.00', '12.00-12.30', '12.30-1.00',
+            '1.00-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00', '3.00-3.30',
+            '3.30-4.00', '4.00-4.30', '4.30-5.00', '5.00'
+          ],
+          rows: [
+            {
+              day: 'ISNIN',
+              cells: [
+                { type: 'fixed-v', label: 'FATUR & SOLAT DHUHA', rowspan: 5 },
+                { type: 'fixed', label: "THABUR & IKHTIBAR USBU'IE", colspan: 3 },
+                { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 }, { type: 'slot', num: 6 },
+                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 4 },
+                { type: 'fixed-v', label: 'ZOHOR', rowspan: 4 },
+                { type: 'fixed-v', label: "GHADA'", rowspan: 4 },
+                { type: 'slot', num: 7 }, { type: 'slot', num: 8 },
+                { type: 'fixed', label: 'AQ', colspan: 2 },
+                { type: 'fixed-v', label: 'AAI + ASAR', rowspan: 5 },
+                { type: 'fixed-v', label: 'PULANG', rowspan: 5 }
+              ]
+            },
+            {
+              day: 'SELASA',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 9 }, { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+                { type: 'slot', num: 15 }, { type: 'slot', num: 16 },
+                { type: 'fixed', label: 'AQ', colspan: 2 }
+              ]
+            },
+            {
+              day: 'RABU',
+              cells: [
+                { type: 'fixed', label: 'KOKURIKULUM', colspan: 3 },
+                { type: 'slot', num: 17 }, { type: 'slot', num: 18 }, { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 23 }
+              ]
+            },
+            {
+              day: 'KHAMIS',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN', colspan: 3 },
+                { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 }, { type: 'slot', num: 29 },
+                { type: 'slot', num: 30 }, { type: 'slot', num: 31 },
+                { type: 'fixed', label: 'AQ', colspan: 2 }
+              ]
+            },
+            {
+              day: 'JUMAAT',
+              cells: [
+                { type: 'fixed', label: 'HALAQAH HAFAZAN + BACAAN AL-KAHFI', colspan: 3 },
+                { type: 'slot', num: 32 }, { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 },
+                { type: 'fixed', label: "SOLAT JUMAAT / GHADA' / ZOHOR", colspan: 3 },
+                { type: 'slot', num: 38 }, { type: 'slot', num: 39 },
+                { type: 'fixed', label: 'ZN/ZR', colspan: 2 }
+              ]
+            }
           ]
         }
-      ]
-    };
-
-    // Definisi Struktur Mod Ramadan (17 Kolum)
-    const FRAMEWORK_RAMADAN = {
-      subtitle: 'KERANGKA JADUAL (MOD RAMADAN • 8.00 PG – 4.00 PTG)',
-      headers: [
-        '8.00-8.15', '8.15-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15',
-        '10.15-10.45', '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45',
-        '12.45-1.15', '1.15-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00',
-        '3.00-3.30', '3.30-4.00'
-      ],
-      rows: [
-        {
-          day: 'ISNIN',
-          cells: [
-            { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA', rowspan: 5 },
-            { type: 'fixed', label: 'THABUR', colspan: 2 },
-            { type: 'fixed', label: "IKHTIBAR USBUI'E" },
-            { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 6 },
-            { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
-            { type: 'fixed-r', label: 'SOLAT ZOHOR', rowspan: 5 },
-            { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
-            { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 }
+      },
+      sriti_2026: {
+        id: 'sriti_2026',
+        name: 'Kerangka Asal 2026 (40 Slot • 18/17 Kolum)',
+        builtin: true,
+        biasa: {
+          subtitle: 'KERANGKA JADUAL (MOD BIASA • 8.00 PG – 5.00 PTG)',
+          headers: [
+            '8.00-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15', '10.15-10.45',
+            '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45', '12.45-1.15',
+            '1.15-1.30', '1.30-2.30', '2.30-3.00', '3.00-3.30', '3.30-4.00',
+            '4.00-4.30', '4.30-4.45', '4.45-5.00'
+          ],
+          rows: [
+            {
+              day: 'ISNIN',
+              cells: [
+                { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA & FATUR', rowspan: 5 },
+                { type: 'fixed', label: 'THABUR', colspan: 2 },
+                { type: 'fixed', label: "IKHTIBAR USBUI'E" },
+                { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
+                { type: 'fixed-r', label: "GHADA' & SOLAT ZOHOR", rowspan: 5 },
+                { type: 'slot', num: 6 }, { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
+                { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 },
+                { type: 'fixed-v', label: 'SOLAT ASAR', rowspan: 5 }
+              ]
+            },
+            {
+              day: 'SELASA',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 15 }, { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
+              ]
+            },
+            {
+              day: 'RABU',
+              cells: [
+                { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
+                { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 23 }
+              ]
+            },
+            {
+              day: 'KHAMIS',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 29 }, { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
+              ]
+            },
+            {
+              day: 'JUMAAT',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
+                { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
+                { type: 'slot', num: 39 }, { type: 'slot', num: 40 }
+              ]
+            }
           ]
         },
-        {
-          day: 'SELASA',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 15 },
-            { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
-          ]
-        },
-        {
-          day: 'RABU',
-          cells: [
-            { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
-            { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 23 },
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 }
-          ]
-        },
-        {
-          day: 'KHAMIS',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
-            { type: 'fixed', label: 'AQ' },
-            { type: 'slot', num: 29 },
-            { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
-          ]
-        },
-        {
-          day: 'JUMAAT',
-          cells: [
-            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
-            { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
-            { type: 'slot', num: 39 },
-            { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
-            { type: 'slot', num: 40 }
+        ramadan: {
+          subtitle: 'KERANGKA JADUAL (MOD RAMADAN • 8.00 PG – 4.00 PTG)',
+          headers: [
+            '8.00-8.15', '8.15-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15',
+            '10.15-10.45', '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45',
+            '12.45-1.15', '1.15-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00',
+            '3.00-3.30', '3.30-4.00'
+          ],
+          rows: [
+            {
+              day: 'ISNIN',
+              cells: [
+                { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA', rowspan: 5 },
+                { type: 'fixed', label: 'THABUR', colspan: 2 },
+                { type: 'fixed', label: "IKHTIBAR USBUI'E" },
+                { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 6 },
+                { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
+                { type: 'fixed-r', label: 'SOLAT ZOHOR', rowspan: 5 },
+                { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
+                { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 }
+              ]
+            },
+            {
+              day: 'SELASA',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 15 },
+                { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
+              ]
+            },
+            {
+              day: 'RABU',
+              cells: [
+                { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
+                { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 23 },
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 }
+              ]
+            },
+            {
+              day: 'KHAMIS',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
+                { type: 'fixed', label: 'AQ' },
+                { type: 'slot', num: 29 },
+                { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
+              ]
+            },
+            {
+              day: 'JUMAAT',
+              cells: [
+                { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+                { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
+                { type: 'slot', num: 39 },
+                { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
+                { type: 'slot', num: 40 }
+              ]
+            }
           ]
         }
-      ]
+      }
     };
+
+    // Pembolehubah kerangka aktif (dikemas kini secara dinamik oleh applyActivePreset)
+    let FRAMEWORK_BIASA = BUILTIN_PRESETS.sriti_2027.biasa;
+    let FRAMEWORK_RAMADAN = BUILTIN_PRESETS.sriti_2027.ramadan;
+    let SLOT_DAY_MAP = {};
+    let ADJACENT_PAIRS_BIASA = [];
+    let ADJACENT_PAIRS_BOTH = [];
+    let MAX_SLOTS = 39;
+    let RELIEF_COLUMN_SLOT_MAP = {};
+
+    function extractFrameworkMetadata(fw) {
+      const slotDay = {};
+      const pairs = [];
+      const slotCols = {};
+      const colHasSlot = new Set();
+      let maxSlot = 0;
+      const numCols = fw.headers.length;
+      const occ = Array.from({ length: fw.rows.length }, () => new Array(numCols).fill(false));
+
+      fw.rows.forEach((row, rIdx) => {
+        let cIdx = 0;
+        let prevSlot = null;
+        row.cells.forEach(cell => {
+          while (cIdx < numCols && occ[rIdx][cIdx]) cIdx++;
+          const rs = cell.rowspan || 1;
+          const cs = cell.colspan || 1;
+          for (let dr = 0; dr < rs; dr++) {
+            for (let dc = 0; dc < cs; dc++) {
+              if (rIdx + dr < fw.rows.length && cIdx + dc < numCols) occ[rIdx + dr][cIdx + dc] = true;
+            }
+          }
+          if (cell.type === 'slot') {
+            slotDay[cell.num] = rIdx;
+            if (cell.num > maxSlot) maxSlot = cell.num;
+            slotCols[cell.num] = cIdx;
+            colHasSlot.add(cIdx);
+            if (prevSlot !== null) pairs.push([prevSlot, cell.num]);
+            prevSlot = cell.num;
+          } else {
+            prevSlot = null;
+          }
+          cIdx += cs;
+        });
+      });
+
+      const sortedCols = Array.from(colHasSlot).sort((a, b) => a - b);
+      const colRank = {};
+      sortedCols.forEach((c, idx) => { colRank[c] = idx + 1; });
+      const colSlotMap = {};
+      Object.entries(slotCols).forEach(([s, c]) => { colSlotMap[s] = colRank[c]; });
+
+      return { slotDay, pairs, maxSlot, colSlotMap };
+    }
+
+    function getAllPresetsList() {
+      const custom = (typeof state !== 'undefined' && state && Array.isArray(state.customPresets)) ? state.customPresets : [];
+      return [...Object.values(BUILTIN_PRESETS), ...custom];
+    }
+
+    function findPresetById(id) {
+      return getAllPresetsList().find(p => p.id === id) || BUILTIN_PRESETS.sriti_2027;
+    }
+
+    function applyActivePreset(presetId) {
+      const hasState = (typeof state !== 'undefined' && state);
+      const preset = findPresetById(presetId || (hasState && state.activePresetId));
+      if (hasState) state.activePresetId = preset.id;
+      FRAMEWORK_BIASA = preset.biasa;
+      FRAMEWORK_RAMADAN = preset.ramadan || preset.biasa;
+
+      const metaB = extractFrameworkMetadata(FRAMEWORK_BIASA);
+      const metaR = extractFrameworkMetadata(FRAMEWORK_RAMADAN);
+      SLOT_DAY_MAP = metaB.slotDay;
+      MAX_SLOTS = Math.max(1, metaB.maxSlot);
+      ADJACENT_PAIRS_BIASA = metaB.pairs;
+      const ramPairSet = new Set(metaR.pairs.map(([a, b]) => `${a}|${b}`));
+      ADJACENT_PAIRS_BOTH = metaB.pairs.filter(([a, b]) => ramPairSet.has(`${a}|${b}`));
+      RELIEF_COLUMN_SLOT_MAP = metaB.colSlotMap;
+      return preset;
+    }
+
+    // Penukaran antara kerangka <-> baris teks untuk Modal Penyunting Preset & CSV Tapak
+    function frameworkToGridLines(fw) {
+      const numCols = fw.headers.length;
+      const grid = Array.from({ length: fw.rows.length }, () => new Array(numCols).fill(''));
+      fw.rows.forEach((row, rIdx) => {
+        let cIdx = 0;
+        row.cells.forEach(cell => {
+          while (cIdx < numCols && grid[rIdx][cIdx] !== '') cIdx++;
+          const rs = cell.rowspan || 1;
+          const cs = cell.colspan || 1;
+          if (cell.type === 'slot') {
+            grid[rIdx][cIdx] = String(cell.num);
+          } else {
+            grid[rIdx][cIdx] = cell.label || '';
+            for (let dc = 1; dc < cs; dc++) {
+              if (cIdx + dc < numCols) grid[rIdx][cIdx + dc] = '';
+            }
+            for (let dr = 1; dr < rs; dr++) {
+              for (let dc = 0; dc < cs; dc++) {
+                if (rIdx + dr < fw.rows.length && cIdx + dc < numCols) grid[rIdx + dr][cIdx + dc] = '^';
+              }
+            }
+          }
+          cIdx += cs;
+        });
+      });
+      return grid.map(r => r.join(', '));
+    }
+
+    function gridMatrixToFramework(headers, dayNames, matrix, subtitle) {
+      const numCols = headers.length;
+      const numRows = dayNames.length;
+      const used = Array.from({ length: numRows }, () => new Array(numCols).fill(false));
+      const rows = dayNames.map(d => ({ day: d, cells: [] }));
+      const slotSeen = new Set();
+
+      for (let r = 0; r < numRows; r++) {
+        for (let c = 0; c < numCols; c++) {
+          if (used[r][c]) continue;
+          const raw = (matrix[r][c] || '').trim();
+          if (/^\d{1,2}$/.test(raw)) {
+            const num = parseInt(raw, 10);
+            if (num < 1 || slotSeen.has(num)) return { error: `Nombor slot #${num} tidak sah atau berulang.` };
+            slotSeen.add(num);
+            used[r][c] = true;
+            rows[r].cells.push({ type: 'slot', num });
+          } else {
+            const label = raw || 'REHAT';
+            let cs = 1;
+            while (c + cs < numCols && !used[r][c + cs] && (matrix[r][c + cs] || '').trim() === '') {
+              cs++;
+            }
+            let rs = 1;
+            while (r + rs < numRows) {
+              let canMerge = true;
+              for (let dc = 0; dc < cs; dc++) {
+                const below = (matrix[r + rs][c + dc] || '').trim();
+                const matchesSpan = dc === 0
+                  ? (below === '^' || below === label)
+                  : (below === '^' || below === '');
+                if (used[r + rs][c + dc] || !matchesSpan) { canMerge = false; break; }
+              }
+              if (!canMerge) break;
+              rs++;
+            }
+            for (let dr = 0; dr < rs; dr++) {
+              for (let dc = 0; dc < cs; dc++) used[r + dr][c + dc] = true;
+            }
+            const cell = { type: (rs >= 3 && cs === 1) ? 'fixed-v' : 'fixed', label };
+            if (cs > 1) cell.colspan = cs;
+            if (rs > 1) cell.rowspan = rs;
+            rows[r].cells.push(cell);
+          }
+        }
+      }
+      if (slotSeen.size === 0) return { error: 'Sekurang-kurangnya satu nombor slot PdP (contoh: 1, 2) diperlukan.' };
+      return { ok: true, framework: { subtitle, headers, rows }, slotCount: slotSeen.size };
+    }
+
+    function parseFrameworkCSV(text, presetName) {
+      // Parser CSV berbilang baris yang menyokong tanda petik (seperti TAPAK_JADUAL_2027.csv)
+      const records = [];
+      let row = [], cur = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+          if (inQ && text[i + 1] === '"') { cur += '"'; i++; }
+          else { inQ = !inQ; }
+        } else if (ch === ',' && !inQ) {
+          row.push(cur); cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur); cur = '';
+          if (row.some(c => c.trim() !== '')) records.push(row);
+          row = [];
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur !== '' || row.length > 0) {
+        row.push(cur);
+        if (row.some(c => c.trim() !== '')) records.push(row);
+      }
+
+      const hIdx = records.findIndex(r => (r[0] || '').trim().toUpperCase().includes('HARI'));
+      if (hIdx === -1 || records.length <= hIdx + 5) {
+        return { error: 'Format CSV Tapak tidak dikenali (baris "HARI \\ MASA" diikuti 5 hari tidak dijumpai).' };
+      }
+      const rawHeaders = records[hIdx].slice(1);
+      while (rawHeaders.length > 0 && rawHeaders[rawHeaders.length - 1].trim() === '') rawHeaders.pop();
+      const headers = rawHeaders.map(h => h.replace(/\s+/g, ' ').replace(/;/g, '.').replace(/\s*-\s*/g, '-').trim() || 'MASA');
+      const numCols = headers.length;
+      const dayRows = records.slice(hIdx + 1, hIdx + 6);
+      const dayNames = dayRows.map(r => (r[0] || '').trim().toUpperCase() || 'HARI');
+      const matrix = dayRows.map(r => {
+        const arr = [];
+        for (let c = 1; c <= numCols; c++) arr.push((r[c] || '').replace(/\s+/g, ' ').trim());
+        return arr;
+      });
+      const cleanName = (presetName || 'Kerangka Import CSV').replace(/\.[^.]+$/, '').trim();
+      const res = gridMatrixToFramework(headers, dayNames, matrix, `${cleanName.toUpperCase()} (${headers[0]} – ${headers[headers.length - 1]})`);
+      if (res.error) return res;
+      return { ok: true, name: cleanName, framework: res.framework, slotCount: res.slotCount };
+    }
 
     // =========================================================================
     // 2. DATA TEMPLATE CSV & DATA CONTOH (RINGKAS & 50 GURU)
@@ -1345,12 +1754,14 @@
     let state = {
       mode: 'biasa',
       activeTab: 'import',
+      activePresetId: 'sriti_2027',
+      customPresets: [],
       selectedTeacherId: 1,
       sidebarFilter: 'semua',
       dirty: false,
       settings: {
         schoolName: 'SRITI AL-MUSTAQIM GOMBAK',
-        session: 'SESI 2026',
+        session: 'SESI 2027',
         prepName: 'Hosnatan binti Salleh',
         prepTitle: 'PK Akademik & Pentadbiran, SRITI Al-Mustaqim Gombak',
         apprName: 'Mohd Hamzi bin Mohamed Abdul Hanif',
@@ -1359,8 +1770,9 @@
         roomCap: 0
       },
       allocations: [], // [{ id, teacher, className, subject, category, periods, dp, room }]
-      teachers: []     // [{ id, name, role, homeroom, targetPeriods, slots: { [1..40]: { subject, category, className, note, isDP, locked } } }]
+      teachers: []     // [{ id, name, role, homeroom, targetPeriods, slots: { [1..MAX_SLOTS]: { subject, category, className, note, isDP, locked } } }]
     };
+    applyActivePreset(state.activePresetId);
 
     let editingSlotNum = null;
     let slotModalContext = 'individu'; // 'individu' | 'kelas'
@@ -1564,6 +1976,13 @@
         { subject: 'PSV', category: 'Elektif', periods: 1, dp: 'Tidak', room: '' },
         { subject: 'Sejarah', category: 'Elektif', periods: 1, dp: 'Tidak', room: '' }
       ];
+      let curSum = curriculum.reduce((s, x) => s + x.periods, 0);
+      while (curSum > MAX_SLOTS) {
+        const idx = curriculum.findIndex(x => x.periods > 1);
+        if (idx === -1) break;
+        curriculum[idx].periods--;
+        curSum--;
+      }
 
       const teacherLoad = new Array(50).fill(0);
       const allocs = [];
@@ -1721,7 +2140,7 @@
         for (let s = 0; s < singles; s++) tasks.push(mk(1));
       });
 
-      const POS1 = Array.from({ length: 40 }, (_, i) => [i + 1]);
+      const POS1 = Array.from({ length: MAX_SLOTS }, (_, i) => [i + 1]);
       const posFor = (size) => size === 2 ? validPairs : POS1;
 
       const rawPlace = (t, cells) => {
@@ -2029,7 +2448,7 @@
       const unplaced = best.unplaced;
       const warnings = [];
       newTeachers.forEach(t => {
-        const avail = 40 - (opts.unavailable[t.name] ? opts.unavailable[t.name].size : 0);
+        const avail = MAX_SLOTS - (opts.unavailable[t.name] ? opts.unavailable[t.name].size : 0);
         const load = Object.keys(t.slots).length + unplaced.filter(u => u.teacher === t.name).length;
         if (load > avail) warnings.push(`${t.name}: ${load} masa tetapi hanya ${avail} slot tersedia`);
       });
@@ -2160,7 +2579,7 @@
           <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
             <b>Slot tidak dapat ditempatkan (${rep.unplaced.length}):</b>
             ${rep.unplaced.slice(0, 8).map(u => `${esc(u.teacher)} (${esc(u.className)} - ${esc(u.subject)})`).join(', ')}${rep.unplaced.length > 8 ? ' ...' : ''}.
-            Sila semak beban kelas (>40) atau klik "Cuba Jana Semula".
+            Sila semak beban kelas (>${MAX_SLOTS}) atau klik "Cuba Jana Semula".
           </div>
         ` : ''}
       `;
@@ -2291,6 +2710,28 @@
       if (!Array.isArray(raw.teachers) || raw.teachers.length === 0) return { ok: false, error: 'Tiada senarai guru dalam fail.' };
       if (raw.teachers.length > 300) return { ok: false, error: 'Bilangan guru terlalu banyak (maksimum 300).' };
 
+      // Kemas kini senarai preset tersuai & aktif dahulu supaya MAX_SLOTS tepat
+      const customPresets = [];
+      const seenPresetIds = new Set(Object.keys(BUILTIN_PRESETS));
+      if (Array.isArray(raw.customPresets)) {
+        raw.customPresets.slice(0, 30).forEach(cp => {
+          if (!cp || typeof cp !== 'object' || !cp.biasa || !Array.isArray(cp.biasa.headers) || !Array.isArray(cp.biasa.rows)) return;
+          const pid = str(cp.id, 60);
+          const pname = str(cp.name, 80);
+          if (!pid || !pname || seenPresetIds.has(pid)) return;
+          seenPresetIds.add(pid);
+          customPresets.push({ id: pid, name: pname, builtin: false, biasa: cp.biasa, ramadan: cp.ramadan || cp.biasa });
+        });
+      }
+      const prevPresetId = state.activePresetId;
+      const prevCustomPresets = state.customPresets;
+      state.customPresets = customPresets;
+      const targetPresetId = seenPresetIds.has(raw.activePresetId)
+        ? raw.activePresetId
+        : (raw.activePresetId ? 'sriti_2027' : 'sriti_2026');
+      const activePreset = applyActivePreset(targetPresetId);
+      const maxSlotsForImport = MAX_SLOTS;
+
       let skippedSlots = 0;
       const usedIds = new Set(), usedNames = new Set();
       const teachers = [];
@@ -2308,7 +2749,7 @@
           Object.entries(t.slots).forEach(([k, d]) => {
             const s = int(k);
             const className = d && str(d.className, 80), subject = d && str(d.subject, 80);
-            if (!(s >= 1 && s <= 40) || !d || typeof d !== 'object' || !className || !subject) { skippedSlots++; return; }
+            if (!(s >= 1 && s <= maxSlotsForImport) || !d || typeof d !== 'object' || !className || !subject) { skippedSlots++; return; }
             slots[s] = {
               subject,
               category: detectCategory(subject, str(d.category, 30, '')),
@@ -2320,7 +2761,7 @@
           });
         }
         const days = Array.isArray(t.unavailableDays) ? [...new Set(t.unavailableDays.filter(x => Number.isInteger(x) && x >= 0 && x <= 4))] : [];
-        const uslots = Array.isArray(t.unavailableSlots) ? [...new Set(t.unavailableSlots.filter(x => Number.isInteger(x) && x >= 1 && x <= 40))].sort((a, b) => a - b) : [];
+        const uslots = Array.isArray(t.unavailableSlots) ? [...new Set(t.unavailableSlots.filter(x => Number.isInteger(x) && x >= 1 && x <= maxSlotsForImport))].sort((a, b) => a - b) : [];
         const target = int(t.targetPeriods);
         teachers.push({
           id, name,
@@ -2369,12 +2810,17 @@
 
       const tabs = ['import', 'individu', 'ringkasan', 'kelas', 'tetapan'];
       const sel = int(raw.selectedTeacherId);
+      // Pulihkan sementara ke state asal sehingga pemanggil menetapkan state baharu
+      state.customPresets = prevCustomPresets;
+      applyActivePreset(prevPresetId);
       return {
         ok: true, skippedSlots, skippedAllocs,
         state: {
           ...base,
           mode: raw.mode === 'ramadan' ? 'ramadan' : 'biasa',
           activeTab: tabs.includes(raw.activeTab) ? raw.activeTab : 'import',
+          activePresetId: activePreset.id,
+          customPresets,
           selectedTeacherId: teachers.some(t => t.id === sel) ? sel : teachers[0].id,
           sidebarFilter: str(raw.sidebarFilter, 20, 'semua') || 'semua',
           dirty: raw.dirty === true,
@@ -2390,6 +2836,7 @@
           const res = sanitizeState(JSON.parse(raw), state);
           if (res.ok) {
             state = res.state;
+            applyActivePreset(state.activePresetId);
             const rcEl = document.getElementById('gen-opt-room-cap');
             if (rcEl) rcEl.value = state.settings.roomCap || 0;
             return;
@@ -2397,6 +2844,7 @@
           console.warn('Data tersimpan tidak sah, memuatkan data contoh:', res.error);
         }
       } catch (e) {}
+      applyActivePreset('sriti_2027');
       state.allocations = build50TeachersAllocations();
       runSmartGenerator(true, true);
     }
@@ -2448,6 +2896,8 @@
     function renderImportTab() {
       const allocs = state.allocations || [];
       document.getElementById('import-rows-count').textContent = allocs.length;
+      const headEl = document.getElementById('import-class-load-heading');
+      if (headEl) headEl.innerHTML = `<i data-lucide="school" class="w-4 h-4 text-emerald-700"></i> Semakan Beban Kelas (Had ${MAX_SLOTS})`;
 
       const classLoads = {};
       const teacherLoads = {};
@@ -2459,16 +2909,16 @@
       const classEntries = Object.entries(classLoads).sort((a, b) => a[0].localeCompare(b[0], 'ms', { numeric: true, sensitivity: 'base' }));
       document.getElementById('import-class-count').textContent = `${classEntries.length} Kelas`;
       document.getElementById('import-class-load-list').innerHTML = classEntries.length ? classEntries.map(([cls, cnt]) => {
-        const over = cnt > 40;
-        const pct = Math.min(100, Math.round((cnt / 40) * 100));
+        const over = cnt > MAX_SLOTS;
+        const pct = Math.min(100, Math.round((cnt / MAX_SLOTS) * 100));
         return `
           <div class="p-2 rounded-xl border ${over ? 'bg-red-50 border-red-300' : 'bg-slate-50 border-slate-200'}">
             <div class="flex items-center justify-between text-xs font-bold mb-1">
               <span class="${over ? 'text-red-800' : 'text-slate-800'}">${esc(cls)}</span>
-              <span class="${over ? 'text-red-600 font-extrabold' : 'text-emerald-700'}">${cnt} / 40 ${over ? '(LEBIH HAD!)' : ''}</span>
+              <span class="${over ? 'text-red-600 font-extrabold' : 'text-emerald-700'}">${cnt} / ${MAX_SLOTS} ${over ? '(LEBIH HAD!)' : ''}</span>
             </div>
             <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full rounded-full ${over ? 'bg-red-600' : (cnt === 40 ? 'bg-emerald-600' : 'bg-amber-500')}" style="width:${pct}%"></div>
+              <div class="h-full rounded-full ${over ? 'bg-red-600' : (cnt === MAX_SLOTS ? 'bg-emerald-600' : 'bg-amber-500')}" style="width:${pct}%"></div>
             </div>
           </div>
         `;
@@ -2864,7 +3314,7 @@
 
       const { dpSlots } = detectDoublePeriodSlots(classSlots);
       document.getElementById('class-view-title').textContent = `Jadual Kelas ${selectedClass || '-'} (${state.mode === 'biasa' ? 'Mod Biasa' : 'Mod Ramadan'})`;
-      document.getElementById('class-view-stats').textContent = `${filledCount} / 40 Slot Diisi`;
+      document.getElementById('class-view-stats').textContent = `${filledCount} / ${MAX_SLOTS} Slot Diisi`;
       document.getElementById('class-timetable-container').innerHTML = buildTimetableHTML(fw, classSlots, classConflicts, dpSlots, 'class', false);
     }
 
@@ -2985,7 +3435,7 @@
       e.currentTarget.classList.remove('slot-drop-target');
       const src = dragSourceSlot !== null ? dragSourceSlot : parseInt(e.dataTransfer.getData('text/plain'), 10);
       dragSourceSlot = null;
-      if (Number.isInteger(src) && src >= 1 && src <= 40 && src !== targetSlot) {
+      if (Number.isInteger(src) && src >= 1 && src <= MAX_SLOTS && src !== targetSlot) {
         swapTeacherSlots(src, targetSlot);
       }
     }
@@ -3239,6 +3689,142 @@
       showToast('Guru dipadam (termasuk agihan mengajarnya).', 'info');
     }
 
+    function renderPresetUI() {
+      const sel = document.getElementById('preset-selector');
+      if (!sel) return;
+      const all = getAllPresetsList();
+      sel.innerHTML = all.map(p => {
+        const meta = extractFrameworkMetadata(p.biasa);
+        return `<option value="${esc(p.id)}">${esc(p.name)} (${meta.maxSlot} Slot${p.builtin ? '' : ' • Tersuai'})</option>`;
+      }).join('');
+      const active = findPresetById(state.activePresetId);
+      sel.value = active.id;
+
+      const badge = document.getElementById('active-preset-badge');
+      if (badge) badge.textContent = `${MAX_SLOTS} Slot`;
+
+      const delBtn = document.getElementById('btn-delete-preset');
+      if (delBtn) delBtn.disabled = !!active.builtin;
+
+      const info = document.getElementById('preset-info-text');
+      if (info) {
+        const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+        info.textContent = `Aktif: ${active.name} • ${fw.headers.length} lajur masa (${fw.headers[0]} hingga ${fw.headers[fw.headers.length - 1]}) • ${MAX_SLOTS} slot PdP/minggu.`;
+      }
+      const gOpt = document.getElementById('relief-opt-global');
+      if (gOpt) gOpt.textContent = `Nombor Slot Global (1–${MAX_SLOTS})`;
+    }
+
+    function onPresetSelectorChange() {
+      const sel = document.getElementById('preset-selector');
+      if (!sel) return;
+      const newId = sel.value;
+      if (newId === state.activePresetId) return;
+      applyActivePreset(newId);
+      // Bersihkan slot di luar julat MAX_SLOTS jika beralih kepada preset slot lebih kecil
+      let trimmed = 0;
+      (state.teachers || []).forEach(t => {
+        Object.keys(t.slots || {}).forEach(k => {
+          if (Number(k) > MAX_SLOTS) { delete t.slots[k]; trimmed++; }
+        });
+      });
+      saveState();
+      renderAll();
+      showToast(`Preset kerangka ditukar kepada "${findPresetById(newId).name}" (${MAX_SLOTS} slot).${trimmed ? ` ${trimmed} slot >${MAX_SLOTS} dibersihkan.` : ''}`, 'success');
+    }
+
+    function openPresetModal(mode) {
+      const active = findPresetById(state.activePresetId);
+      const isEditCustom = (mode === 'edit' && !active.builtin);
+      document.getElementById('preset-modal-title').textContent = isEditCustom
+        ? 'Sunting Preset Kerangka'
+        : (mode === 'edit' ? 'Klon & Sesuaikan Preset Kerangka' : 'Bina Preset Kerangka Baharu');
+      document.getElementById('pm-id').value = isEditCustom ? active.id : '';
+      document.getElementById('pm-name').value = isEditCustom ? active.name : (mode === 'edit' ? `${active.name} (Salinan)` : 'Kerangka Baharu');
+      const fw = state.mode === 'biasa' ? active.biasa : (active.ramadan || active.biasa);
+      document.getElementById('pm-subtitle').value = fw.subtitle || '';
+      document.getElementById('pm-headers').value = fw.headers.join(', ');
+      const lines = frameworkToGridLines(fw);
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`pm-day-${i}`).value = lines[i] || '';
+      }
+      const m = document.getElementById('preset-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closePresetModal() {
+      const m = document.getElementById('preset-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function savePresetModal() {
+      const editId = document.getElementById('pm-id').value.trim();
+      const name = document.getElementById('pm-name').value.trim();
+      const subtitle = document.getElementById('pm-subtitle').value.trim() || `KERANGKA JADUAL (${name.toUpperCase()})`;
+      const headers = document.getElementById('pm-headers').value.split(',').map(h => h.trim()).filter(Boolean);
+      if (!name) { showToast('Sila masukkan nama preset.', 'error'); return; }
+      if (headers.length < 3) { showToast('Sila masukkan sekurang-kurangnya 3 lajur masa.', 'error'); return; }
+
+      const matrix = [];
+      for (let i = 0; i < 5; i++) {
+        const cells = document.getElementById(`pm-day-${i}`).value.split(',').map(c => c.trim());
+        while (cells.length < headers.length) cells.push('');
+        matrix.push(cells.slice(0, headers.length));
+      }
+      const res = gridMatrixToFramework(headers, ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT'], matrix, subtitle);
+      if (res.error) { showToast(res.error, 'error'); return; }
+
+      if (!Array.isArray(state.customPresets)) state.customPresets = [];
+      const ramFw = { ...res.framework, subtitle: subtitle.replace(/MOD BIASA/i, 'MOD RAMADAN') };
+      if (editId) {
+        const idx = state.customPresets.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          state.customPresets[idx] = { id: editId, name, builtin: false, biasa: res.framework, ramadan: ramFw };
+          applyActivePreset(editId);
+        }
+      } else {
+        const newId = 'custom_' + Date.now();
+        state.customPresets.push({ id: newId, name, builtin: false, biasa: res.framework, ramadan: ramFw });
+        applyActivePreset(newId);
+      }
+      saveState();
+      closePresetModal();
+      renderAll();
+      showToast(`Preset "${name}" (${res.slotCount} slot) disimpan & diaktifkan.`, 'success');
+    }
+
+    function handlePresetCSVUpload(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const res = parseFrameworkCSV(ev.target.result, file.name);
+        if (res.error) { showToast(res.error, 'error'); return; }
+        if (!Array.isArray(state.customPresets)) state.customPresets = [];
+        const newId = 'csv_' + Date.now();
+        const ramFw = { ...res.framework, subtitle: res.framework.subtitle + ' (MOD RAMADAN)' };
+        state.customPresets.push({ id: newId, name: res.name, builtin: false, biasa: res.framework, ramadan: ramFw });
+        applyActivePreset(newId);
+        saveState();
+        renderAll();
+        showToast(`Preset "${res.name}" (${res.slotCount} slot) berjaya diimport daripada CSV!`, 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function deleteSelectedPreset() {
+      const active = findPresetById(state.activePresetId);
+      if (active.builtin) return;
+      openConfirmModal('Padam Preset Tersuai?', `Preset "${active.name}" akan dipadam dan sistem akan kembali ke Kerangka Baharu 2027.`, () => {
+        state.customPresets = (state.customPresets || []).filter(p => p.id !== active.id);
+        applyActivePreset('sriti_2027');
+        saveState();
+        renderAll();
+        showToast(`Preset "${active.name}" dipadam.`, 'info');
+      });
+    }
+
     function populateSettingsForm() {
       document.getElementById('set-school-name').value = state.settings.schoolName;
       document.getElementById('set-session').value = state.settings.session;
@@ -3246,10 +3832,11 @@
       document.getElementById('set-prep-title').value = state.settings.prepTitle;
       document.getElementById('set-appr-name').value = state.settings.apprName;
       document.getElementById('set-appr-title').value = state.settings.apprTitle;
+      renderPresetUI();
     }
     function saveSettings() {
       state.settings.schoolName = document.getElementById('set-school-name').value.trim() || 'SRITI AL-MUSTAQIM GOMBAK';
-      state.settings.session = document.getElementById('set-session').value.trim() || 'SESI 2026';
+      state.settings.session = document.getElementById('set-session').value.trim() || 'SESI 2027';
       state.settings.prepName = document.getElementById('set-prep-name').value.trim();
       state.settings.prepTitle = document.getElementById('set-prep-title').value.trim();
       state.settings.apprName = document.getElementById('set-appr-name').value.trim();
@@ -3318,15 +3905,6 @@
       return ms[dayIdx];
     }
 
-    // Pemetaan slot 1-40 kepada lajur waktu sebenar harian (1-10)
-    const RELIEF_COLUMN_SLOT_MAP = {
-      1:1, 2:2, 3:3, 4:4, 5:5, 6:7, 7:8, 8:9, 9:10,
-      10:1, 11:2, 12:3, 13:4, 14:5, 15:7, 16:8, 17:9, 18:10,
-      19:2, 20:3, 21:4, 22:5, 23:10,
-      24:1, 25:2, 26:3, 27:4, 28:5, 29:7, 30:8, 31:9, 32:10,
-      33:1, 34:2, 35:3, 36:4, 37:5, 38:6, 39:9, 40:10
-    };
-
     function buildReliefGuruCSV() {
       const perananInput = (document.getElementById('relief-peranan')?.value || '').trim();
       const lines = [csvLine(['KOD', 'NAMA', 'EMEL', 'PERANAN'])];
@@ -3341,11 +3919,11 @@
     function buildReliefJadualCSV() {
       const slotMode = document.getElementById('relief-slot-mode')?.value || 'turutan';
       const dayStart = {};
-      for (let s = 1; s <= 40; s++) { const d = SLOT_DAY_MAP[s]; if (dayStart[d] === undefined) dayStart[d] = s; }
+      for (let s = 1; s <= MAX_SLOTS; s++) { const d = SLOT_DAY_MAP[s]; if (dayStart[d] === undefined) dayStart[d] = s; }
       const rows = [];
       state.teachers.forEach(t => Object.entries(t.slots || {}).forEach(([k, d]) => {
         const s = Number(k);
-        if (!(s >= 1 && s <= 40) || !d || !d.className || !d.subject) return;
+        if (!(s >= 1 && s <= MAX_SLOTS) || !d || !d.className || !d.subject) return;
         const day = SLOT_DAY_MAP[s];
         let slotNum;
         if (slotMode === 'global') slotNum = s;
@@ -3557,6 +4135,7 @@
       const twEl = Array.from(document.scripts).find((s) => !s.src && s.textContent.includes('tailwind.config'));
       const consts = [
         'const CATEGORY_STYLES = ' + JSON.stringify(CATEGORY_STYLES) + ';',
+        'const MAX_SLOTS = ' + JSON.stringify(MAX_SLOTS) + ';',
         'const SLOT_DAY_MAP = ' + JSON.stringify(SLOT_DAY_MAP) + ';',
         'const ADJACENT_PAIRS_BIASA = ' + JSON.stringify(ADJACENT_PAIRS_BIASA) + ';',
         'const ADJACENT_PAIRS_BOTH = ' + JSON.stringify(ADJACENT_PAIRS_BOTH) + ';',
@@ -3735,7 +4314,7 @@
               <div class="text-right text-[10px]">
                 <div class="font-extrabold text-slate-900 text-xs">${esc(className)}</div>
                 <div class="text-slate-600">${homeroomTeacher ? 'Guru Kelas: ' + esc(homeroomTeacher.name) : ''}</div>
-                <div class="font-bold text-emerald-800 mt-0.5">Slot Diisi: ${filledCount} / 40</div>
+                <div class="font-bold text-emerald-800 mt-0.5">Slot Diisi: ${filledCount} / ${MAX_SLOTS}</div>
               </div>
             </div>
             <div class="bg-amber-200 border border-slate-700 text-center font-extrabold text-[10px] py-1 mb-1.5 uppercase tracking-wide">${fw.subtitle}</div>
@@ -3892,6 +4471,7 @@
         if (!document.getElementById('slot-modal').classList.contains('hidden')) closeSlotModal();
         else if (!document.getElementById('teacher-modal').classList.contains('hidden')) closeTeacherModal();
         else if (!document.getElementById('alloc-modal').classList.contains('hidden')) closeAddAllocationModal();
+        else if (!document.getElementById('preset-modal').classList.contains('hidden')) closePresetModal();
         else if (!document.getElementById('confirm-modal').classList.contains('hidden')) closeConfirmModal();
         else if (swapSourceSlot !== null) cancelSwapMode();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
