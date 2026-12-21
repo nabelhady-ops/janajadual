@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paparan Jadual Waktu — SRITI Al-Mustaqim Gombak</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@1.75.0"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            emerald: {
+              50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+              600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b',
+            },
+            amber: {
+              50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d',
+              400: '#fbbf24', 500: '#f59e0b', 600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .vertical-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+      letter-spacing: 0.08em;
+    }
+    .timetable-table {
+      border-collapse: collapse;
+      width: 100%;
+      table-layout: fixed;
+    }
+    .timetable-table th,
+    .timetable-table td {
+      border: 1px solid #94a3b8;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      #print-area { display: block !important; }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        width: 100%;
+        height: 100%;
+        box-sizing: border-box;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #334155 !important;
+        padding: 2px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="app-shell" class="no-print flex-1 flex flex-col">
+    <!-- Header Rasmi -->
+    <header class="sticky top-0 z-30 bg-emerald-900 text-white shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="v-logo-wrap" class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-amber-300 overflow-hidden shrink-0">
+            <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 id="v-school" class="text-sm sm:text-base font-extrabold uppercase tracking-wide leading-tight">SRITI AL-MUSTAQIM GOMBAK</h1>
+            <p id="v-sub" class="text-[11px] text-emerald-100 mt-0.5">Paparan Jadual Waktu (Baca Sahaja)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="v-live-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-amber-200 border border-white/15">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="v-live-text">Menyambung...</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Kandungan Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 space-y-4">
+
+      <!-- Status Memuat / Ralat -->
+      <div id="v-state-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-2">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+          <i data-lucide="cloud-download" class="w-5 h-5"></i>
+        </div>
+        <div id="v-state-title" class="text-sm font-extrabold text-slate-900">Memuatkan jadual terkini dari awan...</div>
+        <p id="v-state-desc" class="text-xs text-slate-500">Sila pastikan sambungan internet aktif.</p>
+      </div>
+
+      <!-- Antara Muka Carian & Paparan -->
+      <div id="v-main" class="hidden space-y-4">
+        <!-- Bar Kawalan Tab & Mod -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+            <button id="v-tab-guru" type="button" onclick="setKind('guru')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white shadow-sm transition-all">
+              Jadual Guru
+            </button>
+            <button id="v-tab-kelas" type="button" onclick="setKind('kelas')" class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all">
+              Jadual Kelas
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+            <button id="v-mode-biasa" type="button" onclick="setMode('biasa')" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white shadow-sm transition-all">
+              Mod Biasa
+            </button>
+            <button id="v-mode-ramadan" type="button" onclick="setMode('ramadan')" class="px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all">
+              Mod Ramadan
+            </button>
+          </div>
+        </div>
+
+        <!-- Kotak Carian -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="v-search" type="text" autocomplete="off" placeholder="Taip nama guru..." class="w-full pl-10 pr-10 py-3 rounded-2xl border border-slate-300 bg-white text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <button id="v-clear" type="button" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Kosongkan carian">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Senarai Cadangan Carian -->
+        <div id="v-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+
+        <!-- Kad Jadual Terpilih -->
+        <div id="v-output"></div>
+      </div>
+
+    </main>
+
+    <footer class="py-4 text-center text-[11px] text-slate-400">
+      Data disegerakkan secara masa nyata daripada sistem pentadbir.
+    </footer>
+  </div>
+
+  <!-- Kawasan Cetakan A4 Melintang -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const CATEGORY_STYLES = {
+      Teras:   { bg: 'bg-sky-100',     text: 'text-sky-950',     border: 'border-sky-300',     hexBg: '#e0f2fe', hexText: '#082f49', badge: 'bg-sky-600 text-white' },
+      Diniah:  { bg: 'bg-emerald-100', text: 'text-emerald-950', border: 'border-emerald-300', hexBg: '#d1fae5', hexText: '#022c22', badge: 'bg-emerald-700 text-white' },
+      Elektif: { bg: 'bg-purple-100',  text: 'text-purple-950',  border: 'border-purple-300',  hexBg: '#f3e8ff', hexText: '#3b0764', badge: 'bg-purple-600 text-white' }
+    };
+
+    const SLOT_DAY_MAP = {};
+    for (let i = 1; i <= 9; i++) SLOT_DAY_MAP[i] = 0;   // Isnin
+    for (let i = 10; i <= 18; i++) SLOT_DAY_MAP[i] = 1; // Selasa
+    for (let i = 19; i <= 23; i++) SLOT_DAY_MAP[i] = 2; // Rabu
+    for (let i = 24; i <= 32; i++) SLOT_DAY_MAP[i] = 3; // Khamis
+    for (let i = 33; i <= 40; i++) SLOT_DAY_MAP[i] = 4; // Jumaat
+
+    const ADJACENT_PAIRS_BIASA = [
+      [1,2],[2,3],[3,4],[4,5], [6,7],[7,8],[8,9],
+      [10,11],[11,12],[12,13],[13,14], [15,16],[16,17],[17,18],
+      [19,20],[20,21],[21,22],
+      [24,25],[25,26],[26,27],[27,28], [29,30],[30,31],[31,32],
+      [33,34],[34,35],[35,36],[36,37],[37,38], [39,40]
+    ];
+
+    const ADJACENT_PAIRS_BOTH = [
+      [1,2],[2,3],[3,4],[4,5], [7,8],[8,9],
+      [10,11],[11,12],[12,13],[13,14], [16,17],[17,18],
+      [19,20],[20,21],[21,22],
+      [24,25],[25,26],[26,27],[27,28], [30,31],[31,32],
+      [33,34],[34,35],[35,36],[36,37],[37,38]
+    ];
+
+    const FRAMEWORK_BIASA = {
+      subtitle: 'KERANGKA JADUAL (MOD BIASA • 8.00 PG – 5.00 PTG)',
+      headers: [
+        '8.00-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15', '10.15-10.45',
+        '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45', '12.45-1.15',
+        '1.15-1.30', '1.30-2.30', '2.30-3.00', '3.00-3.30', '3.30-4.00',
+        '4.00-4.30', '4.30-4.45', '4.45-5.00'
+      ],
+      rows: [
+        {
+          day: 'ISNIN',
+          cells: [
+            { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA & FATUR', rowspan: 5 },
+            { type: 'fixed', label: 'THABUR', colspan: 2 },
+            { type: 'fixed', label: "IKHTIBAR USBUI'E" },
+            { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
+            { type: 'fixed-r', label: "GHADA' & SOLAT ZOHOR", rowspan: 5 },
+            { type: 'slot', num: 6 }, { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
+            { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 },
+            { type: 'fixed-v', label: 'SOLAT ASAR', rowspan: 5 }
+          ]
+        },
+        {
+          day: 'SELASA',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 15 }, { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
+          ]
+        },
+        {
+          day: 'RABU',
+          cells: [
+            { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
+            { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 23 }
+          ]
+        },
+        {
+          day: 'KHAMIS',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 29 }, { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
+          ]
+        },
+        {
+          day: 'JUMAAT',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
+            { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
+            { type: 'slot', num: 39 }, { type: 'slot', num: 40 }
+          ]
+        }
+      ]
+    };
+
+    const FRAMEWORK_RAMADAN = {
+      subtitle: 'KERANGKA JADUAL (MOD RAMADAN • 8.00 PG – 4.00 PTG)',
+      headers: [
+        '8.00-8.15', '8.15-8.45', '8.45-9.15', '9.15-9.45', '9.45-10.15',
+        '10.15-10.45', '10.45-11.15', '11.15-11.45', '11.45-12.15', '12.15-12.45',
+        '12.45-1.15', '1.15-1.30', '1.30-2.00', '2.00-2.30', '2.30-3.00',
+        '3.00-3.30', '3.30-4.00'
+      ],
+      rows: [
+        {
+          day: 'ISNIN',
+          cells: [
+            { type: 'fixed-v', label: 'MATHURAT & SOLAT DHUHA', rowspan: 5 },
+            { type: 'fixed', label: 'THABUR', colspan: 2 },
+            { type: 'fixed', label: "IKHTIBAR USBUI'E" },
+            { type: 'slot', num: 1 }, { type: 'slot', num: 2 }, { type: 'slot', num: 3 }, { type: 'slot', num: 4 }, { type: 'slot', num: 5 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 6 },
+            { type: 'fixed-v', label: 'QAILULLAH', rowspan: 5 },
+            { type: 'fixed-r', label: 'SOLAT ZOHOR', rowspan: 5 },
+            { type: 'slot', num: 7 }, { type: 'slot', num: 8 }, { type: 'slot', num: 9 },
+            { type: 'fixed-v', label: 'TUGASAN IBD', rowspan: 5 }
+          ]
+        },
+        {
+          day: 'SELASA',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 10 }, { type: 'slot', num: 11 }, { type: 'slot', num: 12 }, { type: 'slot', num: 13 }, { type: 'slot', num: 14 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 15 },
+            { type: 'slot', num: 16 }, { type: 'slot', num: 17 }, { type: 'slot', num: 18 }
+          ]
+        },
+        {
+          day: 'RABU',
+          cells: [
+            { type: 'fixed', label: 'SUKAN/KOKURIKULUM', colspan: 4 },
+            { type: 'slot', num: 19 }, { type: 'slot', num: 20 }, { type: 'slot', num: 21 }, { type: 'slot', num: 22 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 23 },
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 }
+          ]
+        },
+        {
+          day: 'KHAMIS',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 24 }, { type: 'slot', num: 25 }, { type: 'slot', num: 26 }, { type: 'slot', num: 27 }, { type: 'slot', num: 28 },
+            { type: 'fixed', label: 'AQ' },
+            { type: 'slot', num: 29 },
+            { type: 'slot', num: 30 }, { type: 'slot', num: 31 }, { type: 'slot', num: 32 }
+          ]
+        },
+        {
+          day: 'JUMAAT',
+          cells: [
+            { type: 'fixed', label: "HALAQAH TAHFIZ BERJUZU'", colspan: 3 },
+            { type: 'slot', num: 33 }, { type: 'slot', num: 34 }, { type: 'slot', num: 35 }, { type: 'slot', num: 36 }, { type: 'slot', num: 37 }, { type: 'slot', num: 38 },
+            { type: 'slot', num: 39 },
+            { type: 'fixed', label: 'ZN ZR/USRAH', colspan: 2 },
+            { type: 'slot', num: 40 }
+          ]
+        }
+      ]
+    };
+
+    let state = {
+      mode: 'biasa',
+      settings: { schoolName: 'SRITI AL-MUSTAQIM GOMBAK', session: 'SESI 2026', prepName: '', prepTitle: '', apprName: '', apprTitle: '', logoDataUrl: '' },
+      teachers: []
+    };
+    let kind = 'guru';
+    let selected = null;
+    let lastUpdatedText = '';
+
+    function detectCategory(subjectName, explicitCategory) {
+      const exp = (explicitCategory || '').trim().toLowerCase();
+      if (exp === 'teras') return 'Teras';
+      if (exp === 'diniah' || exp === 'diniyyah') return 'Diniah';
+      if (exp === 'elektif') return 'Elektif';
+      const s = (subjectName || '').trim().toLowerCase();
+      const terasKeys = ['bm', 'bahasa melayu', 'bi', 'bahasa inggeris', 'matematik', 'mt', 'math', 'sains', 'sn', 'science'];
+      if (terasKeys.some(k => s === k || s.includes(k))) return 'Teras';
+      const diniahKeys = [
+        'bahasa arab', 'ba', 'arab', 'feqah', 'fiqh', 'tauhid', 'aqidah', 'akidah',
+        'sirah', 'akhlak', 'jawi', 'tajwid', 'al-quran', 'quran', 'hafazan', 'tahfiz',
+        'ibadah', 'adab', 'tilawah', 'khat', 'hadis', 'tafsir', 'diniyyah', 'diniah'
+      ];
+      if (diniahKeys.some(k => s === k || s.includes(k))) return 'Diniah';
+      return 'Elektif';
+    }
+
+    function detectDoublePeriodSlots(slotMap) {
+      const dpSlots = new Set();
+      let blockCount = 0;
+      const pairs = state.mode === 'biasa' ? ADJACENT_PAIRS_BIASA : ADJACENT_PAIRS_BOTH;
+      const visited = new Set();
+      for (const [s1, s2] of pairs) {
+        if (visited.has(s1) || visited.has(s2)) continue;
+        const d1 = slotMap[s1], d2 = slotMap[s2];
+        if (d1 && d2 && d1.subject === d2.subject && d1.className === d2.className && d1.teacherShort === d2.teacherShort) {
+          dpSlots.add(s1); dpSlots.add(s2);
+          visited.add(s1); visited.add(s2);
+          blockCount++;
+        }
+      }
+      return { dpSlots, blockCount };
+    }
+
+    function collectClassSlots(selectedClass) {
+      const classSlots = {};
+      const classConflicts = {};
+      let filledCount = 0;
+      state.teachers.forEach(t => {
+        Object.entries(t.slots || {}).forEach(([slotStr, data]) => {
+          if (data && data.className === selectedClass) {
+            const shortName = t.name.replace(/^(Ustazah|Ustaz)\s+/i, '').split(' ').slice(0, 2).join(' ');
+            if (classSlots[slotStr]) {
+              if (!classConflicts[slotStr]) classConflicts[slotStr] = [classSlots[slotStr].teacherShort];
+              classConflicts[slotStr].push(shortName);
+            } else {
+              filledCount++;
+              classSlots[slotStr] = { subject: data.subject, category: data.category, teacherShort: shortName, note: data.note };
+            }
+          }
+        });
+      });
+      return { classSlots, classConflicts, filledCount };
+    }
+
+    function getAllUniqueClasses() {
+      const set = new Set();
+      state.teachers.forEach(t => Object.values(t.slots || {}).forEach(d => { if (d && d.className) set.add(d.className); }));
+      return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    }
+
+    function buildTimetableHTML(fw, slotDataMap, conflictMap, dpSlotsSet, isPrint) {
+      const headerBg = isPrint ? 'bg-amber-200 text-slate-900' : 'bg-amber-300/90 text-slate-900';
+      let html = `<table class="timetable-table ${isPrint ? 'print-table text-[9px]' : 'text-[11px]'}">`;
+      html += `<thead><tr class="${headerBg}">`;
+      html += `<th class="py-2 px-1 font-extrabold text-center w-16">HARI /<br>MASA</th>`;
+      fw.headers.forEach(h => {
+        const parts = h.split('-');
+        html += `<th class="py-1.5 px-0.5 font-extrabold text-center leading-tight">${parts[0]}<br>-<br>${parts[1]}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+      fw.rows.forEach(row => {
+        html += `<tr><td class="font-extrabold text-center bg-slate-100 text-slate-800 ${isPrint ? 'py-2' : 'py-3'}">${row.day}</td>`;
+        row.cells.forEach(cell => {
+          const rs = cell.rowspan ? ` rowspan="${cell.rowspan}"` : '';
+          const cs = cell.colspan ? ` colspan="${cell.colspan}"` : '';
+          if (cell.type === 'fixed-v') {
+            html += `<td${rs}${cs} class="bg-amber-50/70 text-slate-800 font-extrabold text-center align-middle p-1"><div class="vertical-text mx-auto ${isPrint ? 'text-[8px]' : 'text-[10px]'}">${cell.label}</div></td>`;
+          } else if (cell.type === 'fixed-r') {
+            html += `<td${rs}${cs} class="bg-amber-50/70 text-slate-800 font-extrabold text-center align-middle p-1 leading-snug ${isPrint ? 'text-[8px]' : 'text-[10px]'}">${cell.label}</td>`;
+          } else if (cell.type === 'fixed') {
+            html += `<td${rs}${cs} class="bg-amber-100/70 text-slate-800 font-bold text-center align-middle p-1 leading-tight ${isPrint ? 'text-[8px]' : 'text-[10px]'}">${cell.label}</td>`;
+          } else if (cell.type === 'slot') {
+            const data = slotDataMap[cell.num];
+            const confList = conflictMap ? conflictMap[cell.num] : null;
+            const hasConflict = confList && confList.length > 0;
+            const isDP = dpSlotsSet && dpSlotsSet.has(cell.num);
+            if (data) {
+              const cat = data.category || detectCategory(data.subject, '');
+              const st = CATEGORY_STYLES[cat] || CATEGORY_STYLES.Elektif;
+              const cellBg = hasConflict ? 'bg-red-100 text-red-900' : `${st.bg} ${st.text}`;
+              const printStyle = isPrint && !hasConflict ? `style="background-color:${st.hexBg};color:${st.hexText};"` : '';
+              html += `<td${rs}${cs} ${printStyle} class="relative text-center align-middle p-1 ${cellBg} ${isPrint ? 'h-12' : 'h-16'}">
+                <span class="absolute top-0.5 left-1 text-[8px] opacity-40 font-bold">${cell.num}</span>
+                ${isDP && !hasConflict ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-400 text-slate-950 text-[7px] font-extrabold leading-tight">2x</span>` : ''}
+                <div class="font-extrabold leading-tight truncate ${isPrint ? 'text-[8.5px]' : 'text-[11px]'}">${esc(data.subject)}</div>
+                <div class="font-semibold opacity-90 leading-tight mt-0.5 truncate ${isPrint ? 'text-[7.5px]' : 'text-[10px]'}">${esc(data.className || data.teacherShort || '')}</div>
+                ${data.note ? `<div class="text-[8px] opacity-75 truncate">${esc(data.note)}</div>` : ''}
+              </td>`;
+            } else {
+              html += `<td${rs}${cs} class="relative text-center align-middle p-1 bg-white text-slate-300 ${isPrint ? 'h-12' : 'h-16'}"><span class="text-[10px] font-bold">${cell.num}</span></td>`;
+            }
+          }
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    function buildPrintHTML(title, subtitle, rightSub, slots, conflicts, fw) {
+      const { dpSlots } = detectDoublePeriodSlots(slots);
+      const logoHTML = state.settings.logoDataUrl
+        ? `<img src="${state.settings.logoDataUrl}" class="h-12 w-12 object-contain" />`
+        : `<div class="h-12 w-12 rounded-full border-2 border-emerald-800 flex items-center justify-center font-extrabold text-emerald-900 text-xs">SRITI</div>`;
+      return `
+        <div class="print-page flex flex-col justify-between p-1">
+          <div>
+            <div class="flex items-center justify-between border-b-2 border-emerald-800 pb-2 mb-2">
+              <div class="flex items-center gap-3">
+                ${logoHTML}
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900 uppercase">${esc(subtitle)} ${state.mode === 'ramadan' ? '(RAMADAN)' : ''}</div>
+                  <div class="text-xs font-bold text-emerald-800 uppercase">${esc(state.settings.schoolName)}</div>
+                </div>
+              </div>
+              <div class="text-right text-[10px]">
+                <div class="font-extrabold text-slate-900 text-xs">${esc(title)}</div>
+                <div class="text-slate-600">${esc(rightSub)}</div>
+                <div class="font-bold text-emerald-800 mt-0.5">Jumlah Waktu: ${Object.keys(slots).length} Slot / Minggu</div>
+              </div>
+            </div>
+            <div class="bg-amber-200 border border-slate-700 text-center font-extrabold text-[10px] py-1 mb-1.5 uppercase tracking-wide">${fw.subtitle}</div>
+            ${buildTimetableHTML(fw, slots, conflicts, dpSlots, true)}
+          </div>
+          <div class="grid grid-cols-2 gap-16 mt-4 pt-2 px-8 text-[10px]">
+            <div>
+              <div class="font-semibold text-slate-700">Disediakan oleh:</div>
+              <div class="h-10 border-b border-dotted border-slate-500 w-56 mt-2"></div>
+              <div class="font-extrabold text-slate-900 mt-1">${esc(state.settings.prepName || '')}</div>
+              <div class="text-slate-600">${esc(state.settings.prepTitle || '')}</div>
+            </div>
+            <div class="ml-auto">
+              <div class="font-semibold text-slate-700">Disahkan oleh:</div>
+              <div class="h-10 border-b border-dotted border-slate-500 w-56 mt-2"></div>
+              <div class="font-extrabold text-slate-900 mt-1">${esc(state.settings.apprName || '')}</div>
+              <div class="text-slate-600">${esc(state.settings.apprTitle || '')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const matches = (name, q) => { const n = norm(name); return norm(q).split(' ').every(tok => n.includes(tok)); };
+
+    function renderHeader() {
+      document.getElementById('v-school').textContent = state.settings.schoolName || 'SRITI AL-MUSTAQIM GOMBAK';
+      document.getElementById('v-sub').textContent = 'Jadual Waktu ' + (state.settings.session || '') + (lastUpdatedText ? ' • Dikemas kini: ' + lastUpdatedText : '');
+      const lw = document.getElementById('v-logo-wrap');
+      if (state.settings.logoDataUrl) {
+        lw.innerHTML = `<img src="${state.settings.logoDataUrl}" alt="Logo" class="w-full h-full object-contain bg-white p-0.5" />`;
+      } else {
+        lw.innerHTML = `<i data-lucide="graduation-cap" class="w-6 h-6"></i>`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderResults() {
+      const box = document.getElementById('v-results');
+      const q = document.getElementById('v-search').value;
+      document.getElementById('v-clear').classList.toggle('hidden', !q);
+      const names = kind === 'guru' ? state.teachers.map(t => t.name) : getAllUniqueClasses();
+      const filtered = norm(q) ? names.filter(n => matches(n, q)).slice(0, 12) : [];
+      if (!norm(q)) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = filtered.length
+        ? filtered.map(n => `<button type="button" onclick="selectItem(${JSON.stringify(n).replace(/"/g, '&quot;')})" class="text-left px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 font-bold text-xs text-slate-800 shadow-xs transition-colors">${esc(n)}</button>`).join('')
+        : `<div class="col-span-full px-3 py-2.5 text-xs text-slate-500">Tiada padanan ditemui. Semak ejaan nama atau kelas.</div>`;
+    }
+
+    function clearSearch() {
+      document.getElementById('v-search').value = '';
+      selected = null;
+      renderResults();
+      renderTimetable();
+      document.getElementById('v-search').focus();
+    }
+
+    function selectItem(name) {
+      selected = name;
+      document.getElementById('v-search').value = name;
+      document.getElementById('v-results').innerHTML = '';
+      document.getElementById('v-clear').classList.remove('hidden');
+      renderTimetable();
+    }
+
+    function setKind(k) {
+      kind = k;
+      selected = null;
+      const inp = document.getElementById('v-search');
+      inp.value = '';
+      inp.placeholder = k === 'guru' ? 'Taip nama guru...' : 'Taip nama kelas (cth: 4 Abu Bakar)...';
+      document.getElementById('v-tab-guru').className = k === 'guru' ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white shadow-sm transition-all' : 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all';
+      document.getElementById('v-tab-kelas').className = k === 'kelas' ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white shadow-sm transition-all' : 'px-3.5 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all';
+      document.getElementById('v-clear').classList.add('hidden');
+      document.getElementById('v-results').innerHTML = '';
+      document.getElementById('v-output').innerHTML = '';
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      document.getElementById('v-mode-biasa').className = m === 'biasa' ? 'px-3 py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white shadow-sm transition-all' : 'px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all';
+      document.getElementById('v-mode-ramadan').className = m === 'ramadan' ? 'px-3 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow-sm transition-all' : 'px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 transition-all';
+      renderTimetable();
+    }
+
+    function renderTimetable() {
+      const out = document.getElementById('v-output');
+      if (!selected) { out.innerHTML = ''; return; }
+      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+      let slots, conflicts = {}, title, sub, filled;
+      if (kind === 'guru') {
+        const t = state.teachers.find(x => x.name === selected);
+        if (!t) { out.innerHTML = ''; return; }
+        slots = t.slots || {}; title = t.name; filled = Object.keys(slots).length;
+        sub = (t.role || '') + (t.homeroom && t.homeroom !== 'Tiada' ? ' • Guru Kelas: ' + t.homeroom : '');
+      } else {
+        const c = collectClassSlots(selected);
+        slots = c.classSlots; conflicts = c.classConflicts; title = selected; filled = c.filledCount;
+        const hr = state.teachers.find(t => t.homeroom === selected);
+        sub = hr ? 'Guru Kelas: ' + hr.name : '';
+      }
+      const { dpSlots } = detectDoublePeriodSlots(slots);
+      out.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70">
+            <div>
+              <div class="text-base font-extrabold text-slate-900">${esc(title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${esc(sub)} ${sub ? '•' : ''} ${filled} Waktu • ${state.mode === 'biasa' ? 'Mod Biasa' : 'Mod Ramadan'}</div>
+            </div>
+            <button type="button" onclick="doPrint()" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              Cetak / Simpan PDF
+            </button>
+          </div>
+          <div class="p-3 overflow-x-auto">
+            <div class="min-w-[1050px]">
+              ${buildTimetableHTML(fw, slots, conflicts, dpSlots, false)}
+            </div>
+          </div>
+          <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-bold">Teras</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold">Diniah</span>
+              <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900 font-bold">Elektif</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px]">2x = Double Period</span>
+            </div>
+            <span>Tip PDF: Pilih orientasi <b>Landscape</b> dan hidupkan <b>Background graphics</b>.</span>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function doPrint() {
+      if (!selected) return;
+      const fw = state.mode === 'biasa' ? FRAMEWORK_BIASA : FRAMEWORK_RAMADAN;
+      const oldTitle = document.title;
+      if (kind === 'guru') {
+        const t = state.teachers.find(x => x.name === selected);
+        if (!t) return;
+        const sub = (t.role || '') + (t.homeroom && t.homeroom !== 'Tiada' ? ' • Guru Kelas: ' + t.homeroom : '');
+        document.getElementById('print-area').innerHTML = buildPrintHTML(t.name, 'JADUAL GURU ' + (state.settings.session || ''), sub, t.slots || {}, null, fw);
+      } else {
+        const c = collectClassSlots(selected);
+        const hr = state.teachers.find(t => t.homeroom === selected);
+        document.getElementById('print-area').innerHTML = buildPrintHTML(selected, 'JADUAL KELAS ' + (state.settings.session || ''), hr ? 'Guru Kelas: ' + hr.name : '', c.classSlots, c.classConflicts, fw);
+      }
+      document.title = 'Jadual ' + selected;
+      window.addEventListener('afterprint', () => { document.title = oldTitle; }, { once: true });
+      setTimeout(() => window.print(), 100);
+    }
+
+    window.applyLiveCloudData = function(payload) {
+      if (!payload || !payload.data) {
+        document.getElementById('v-state-card').classList.remove('hidden');
+        document.getElementById('v-state-title').textContent = 'Tiada data jadual ditemui di awan.';
+        document.getElementById('v-state-desc').textContent = 'Pentadbir belum menyimpan jadual ke awan.';
+        document.getElementById('v-main').classList.add('hidden');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(payload.data);
+        state.settings = Object.assign({}, state.settings, parsed.settings || {});
+        state.teachers = Array.isArray(parsed.teachers) ? parsed.teachers : [];
+        if (parsed.mode === 'ramadan' || parsed.mode === 'biasa') state.mode = parsed.mode;
+        lastUpdatedText = payload.updatedAt && payload.updatedAt.toDate
+          ? payload.updatedAt.toDate().toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' })
+          : '';
+        document.getElementById('v-state-card').classList.add('hidden');
+        document.getElementById('v-main').classList.remove('hidden');
+        document.getElementById('v-live-text').textContent = 'Langsung';
+        document.getElementById('v-live-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Langsung</span>';
+        renderHeader();
+        setMode(state.mode);
+        if (selected) renderTimetable();
+      } catch (e) {
+        document.getElementById('v-state-title').textContent = 'Ralat membaca data jadual.';
+        document.getElementById('v-state-desc').textContent = e.message;
+      }
+    };
+
+    window.showLiveCloudError = function(err) {
+      document.getElementById('v-live-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400"></span><span>Terputus</span>';
+      document.getElementById('v-state-card').classList.remove('hidden');
+      document.getElementById('v-state-title').textContent = 'Gagal menyambung ke awan.';
+      const code = err && err.code ? err.code : '';
+      document.getElementById('v-state-desc').textContent = code === 'permission-denied'
+        ? 'Akses bacaan disekat oleh Firestore Rules. Pastikan dokumen jadual/induk membenarkan bacaan awam (allow read: if true;).'
+        : (err.message || 'Semak sambungan internet anda.');
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const inp = document.getElementById('v-search');
+      inp.addEventListener('input', renderResults);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const first = document.querySelector('#v-results button');
+        if (first) first.click();
+      });
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJmojkcFnZmjKA6GsqAwoJFtA0hKfCwoc",
+      authDomain: "jadualsriti.firebaseapp.com",
+      projectId: "jadualsriti",
+      storageBucket: "jadualsriti.firebasestorage.app",
+      messagingSenderId: "853082303742",
+      appId: "1:853082303742:web:48af2a6eb1309aa00c09af"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    onSnapshot(doc(db, "jadual", "induk"), (snap) => {
+      if (snap.exists()) window.applyLiveCloudData(snap.data());
+      else window.applyLiveCloudData(null);
+    }, (err) => {
+      window.showLiveCloudError(err);
+    });
+  </script>
+</body>
+</html>
