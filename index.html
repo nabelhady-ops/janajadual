@@ -342,9 +342,21 @@
                   <input id="gen-opt-wed-meeting" type="checkbox" checked onchange="renderAll()" class="w-4 h-4 accent-emerald-700 rounded" />
                   <span>Kosongkan pagi Rabu untuk mesyuarat pentadbiran (GPK &amp; Guru Besar)</span>
                 </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer" title="Dikesan melalui nama 'Shasha' atau jawatan 'Kaunseling' / 'Kaunselor' / 'Bimbingan'">
+                  <input id="gen-opt-kaunseling-fri" type="checkbox" checked onchange="renderAll()" class="w-4 h-4 accent-emerald-700 rounded" />
+                  <span>Kosongkan pagi Jumaat untuk Guru Kaunseling (Shasha)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer" title="Dikesan melalui nama 'Aqilah' atau jawatan 'Disiplin'">
+                  <input id="gen-opt-disiplin-pm" type="checkbox" checked onchange="renderAll()" class="w-4 h-4 accent-emerald-700 rounded" />
+                  <span>Kosongkan petang setiap hari untuk Guru Disiplin (Aqilah)</span>
+                </label>
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input id="gen-opt-daily-min" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
                   <span>Pastikan setiap guru ada waktu mengajar setiap hari (min. 1)</span>
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer" title="Tiada guru dijadualkan mengajar 5 masa atau lebih berturut-turut tanpa rehat">
+                  <input id="gen-opt-max-consec" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
+                  <span>Had maksimum 4 masa berturut bagi setiap guru</span>
                 </label>
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
                   <input id="gen-opt-room-cap" type="number" min="0" max="20" value="0" onchange="onRoomCapChanged()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -1214,26 +1226,47 @@
       return false;
     }
 
-    // Kesan semua nombor slot pagi Rabu (sebelum 1.00 ptg) secara dinamik daripada kerangka jadual aktif
-    function getWednesdayMorningSlots(fw) {
+    function isKaunseling(t) {
+      if (!t) return false;
+      const role = t.role || '';
+      if (/\b(kaunseling|kaunselor|bimbingan|gbk)\b/i.test(role)) return true;
+      const tName = (t.name || '').trim();
+      if (tName && /\bshasha\b/i.test(tName)) return true;
+      return false;
+    }
+
+    function isDisiplin(t) {
+      if (!t) return false;
+      const role = t.role || '';
+      if (/\b(disiplin|gds)\b/i.test(role)) return true;
+      const tName = (t.name || '').trim();
+      if (tName && /\baqilah\b/i.test(tName)) return true;
+      return false;
+    }
+
+    // Kesan nombor slot mengikut hari dan sesi ('morning' sebelum 1.00 ptg, 'afternoon' mulai 1.00 ptg) secara dinamik
+    function getSlotsByDayAndPeriod(dayRegex, period, fw) {
       const targetFw = fw || (typeof state !== 'undefined' && state?.mode === 'ramadan' ? FRAMEWORK_RAMADAN : FRAMEWORK_BIASA);
       if (!targetFw || !Array.isArray(targetFw.rows) || !Array.isArray(targetFw.headers)) return [];
       const occupied = Array.from({ length: targetFw.rows.length }, () => []);
-      const wedSlots = [];
+      const result = [];
       for (let r = 0; r < targetFw.rows.length; r++) {
         const row = targetFw.rows[r];
-        const isWed = /rabu/i.test(row.day || '');
+        const matchDay = dayRegex.test(row.day || '');
         let c = 0;
         for (const cell of (row.cells || [])) {
           while (occupied[r][c]) c++;
           const rs = cell.rowspan || 1;
           const cs = cell.colspan || 1;
-          if (isWed && cell.type === 'slot' && cell.num >= 1) {
+          if (matchDay && cell.type === 'slot' && cell.num >= 1) {
             const hdr = String(targetFw.headers[c] || '');
             const m = hdr.match(/^\s*(\d{1,2})[.:]/);
             const hour = m ? parseInt(m[1], 10) : -1;
-            // Waktu pagi sekolah: bermula jam 7–12 (sebelum Qailullah / Zohor / 1.00 ptg)
-            if (hour >= 7 && hour <= 12) wedSlots.push(cell.num);
+            const isMorning = hour >= 7 && hour <= 12;
+            const isAfternoon = (hour >= 13 && hour <= 18) || (hour >= 1 && hour <= 6);
+            if ((period === 'morning' && isMorning) || (period === 'afternoon' && isAfternoon)) {
+              result.push(cell.num);
+            }
           }
           for (let dr = 0; dr < rs; dr++) {
             for (let dc = 0; dc < cs; dc++) {
@@ -1243,10 +1276,25 @@
           c += cs;
         }
       }
-      return wedSlots;
+      return result;
     }
 
-    function getEffectiveUnavailSet(t, gbEmptyTuesdayOpt, wedMeetingOpt) {
+    // Kesan semua nombor slot pagi Rabu (sebelum 1.00 ptg) secara dinamik daripada kerangka jadual aktif
+    function getWednesdayMorningSlots(fw) {
+      return getSlotsByDayAndPeriod(/rabu/i, 'morning', fw);
+    }
+
+    // Kesan semua nombor slot pagi Jumaat (sebelum Solat Jumaat / 1.00 ptg)
+    function getFridayMorningSlots(fw) {
+      return getSlotsByDayAndPeriod(/jumaat/i, 'morning', fw);
+    }
+
+    // Kesan semua nombor slot petang setiap hari (mulai 1.00 ptg / selepas Qailullah & Zohor)
+    function getAllAfternoonSlots(fw) {
+      return getSlotsByDayAndPeriod(/.*/, 'afternoon', fw);
+    }
+
+    function getEffectiveUnavailSet(t, gbEmptyTuesdayOpt, wedMeetingOpt, kaunselingFriOpt, disiplinPmOpt) {
       const set = getUnavailSet(t);
       const gbOpt = gbEmptyTuesdayOpt !== undefined
         ? gbEmptyTuesdayOpt
@@ -1261,6 +1309,18 @@
         : (document.getElementById('gen-opt-wed-meeting')?.checked ?? true);
       if (wmOpt && (isGuruBesar(t) || isGPK(t))) {
         getWednesdayMorningSlots().forEach(s => set.add(s));
+      }
+      const kfOpt = kaunselingFriOpt !== undefined
+        ? kaunselingFriOpt
+        : (document.getElementById('gen-opt-kaunseling-fri')?.checked ?? true);
+      if (kfOpt && isKaunseling(t)) {
+        getFridayMorningSlots().forEach(s => set.add(s));
+      }
+      const dpOpt = disiplinPmOpt !== undefined
+        ? disiplinPmOpt
+        : (document.getElementById('gen-opt-disiplin-pm')?.checked ?? true);
+      if (dpOpt && isDisiplin(t)) {
+        getAllAfternoonSlots().forEach(s => set.add(s));
       }
       return set;
     }
@@ -2208,15 +2268,85 @@
       return grouped;
     }
 
+    function findConsecutiveViolations(slots, validPairs, maxConsec) {
+      const limit = maxConsec || 4;
+      const consecMap = new Map();
+      (validPairs || []).forEach(([a, b]) => {
+        if (!consecMap.has(a)) consecMap.set(a, []);
+        if (!consecMap.has(b)) consecMap.set(b, []);
+        if (!consecMap.get(a).includes(b)) consecMap.get(a).push(b);
+        if (!consecMap.get(b).includes(a)) consecMap.get(b).push(a);
+      });
+      const seen = new Set();
+      let maxRun = 0;
+      const badRuns = [];
+      Object.keys(slots || {}).forEach(k => {
+        const start = Number(k);
+        if (!slots[start] || seen.has(start)) return;
+        const run = [];
+        const stack = [start];
+        seen.add(start);
+        while (stack.length) {
+          const cur = stack.pop();
+          run.push(cur);
+          const nbs = consecMap.get(cur);
+          if (!nbs) continue;
+          for (const nb of nbs) {
+            if (!seen.has(nb) && slots[nb]) { seen.add(nb); stack.push(nb); }
+          }
+        }
+        if (run.length > maxRun) maxRun = run.length;
+        if (run.length > limit) badRuns.push(run.sort((a, b) => a - b));
+      });
+      return { maxRun, badRuns };
+    }
+
     function solveOnce(allocs, opts, validPairs, fixedGrouped) {
       const cap = opts.roomCap || 0;
       const unavail = opts.unavailable || {};
       const UNAVAIL = { id: -1, fixed: true, cells: [] };
       const maxPerDay = opts.maxPerDay || 7;
+      const maxConsec = opts.maxConsecutive || 4;
+      const enforceConsec = opts.enforceMaxConsecutive !== false;
+      const consecMap = new Map();
+      (validPairs || []).forEach(([a, b]) => {
+        if (!consecMap.has(a)) consecMap.set(a, []);
+        if (!consecMap.has(b)) consecMap.set(b, []);
+        if (!consecMap.get(a).includes(b)) consecMap.get(a).push(b);
+        if (!consecMap.get(b).includes(a)) consecMap.get(b).push(a);
+      });
       const tOcc = new Map(), cOcc = new Map(), rOcc = new Map();
       const dayCS = new Map(), tDay = new Map();
       const log = [];
       let softScore = 0;
+
+      const exceedsConsecutive = (teacherName, cells, ignoreTask) => {
+        if (!enforceConsec) return false;
+        const cellSet = new Set(cells);
+        const seen = new Set();
+        for (const start of cells) {
+          if (seen.has(start)) continue;
+          let count = 0;
+          const stack = [start];
+          seen.add(start);
+          while (stack.length) {
+            const cur = stack.pop();
+            count++;
+            if (count > maxConsec) return true;
+            const nbs = consecMap.get(cur);
+            if (!nbs) continue;
+            for (const nb of nbs) {
+              if (seen.has(nb)) continue;
+              const existing = tOcc.get(teacherName + '|' + nb);
+              if (cellSet.has(nb) || (existing && existing !== ignoreTask)) {
+                seen.add(nb);
+                stack.push(nb);
+              }
+            }
+          }
+        }
+        return false;
+      };
 
       const shuffle = (arr) => {
         const c = arr.slice();
@@ -2356,7 +2486,7 @@
         const positions = shuffle(posFor(t.size));
         let best = null, bestCost = Infinity;
         for (const cells of positions) {
-          if (blockersAt(t, cells, banned).size === 0) {
+          if (blockersAt(t, cells, banned).size === 0 && !exceedsConsecutive(t.teacher, cells, t)) {
             const c = softCost(t, cells) + Math.random();
             if (c < bestCost) { bestCost = c; best = cells; }
           }
@@ -2373,6 +2503,7 @@
         for (const cand of cands.slice(0, 14)) {
           const mark = log.length;
           cand.bl.forEach(b => unplace(b));
+          if (exceedsConsecutive(t.teacher, cand.cells, t)) { undoTo(mark); continue; }
           place(t, cand.cells);
           const nb = new Set(banned); nb.add(t.id); cand.bl.forEach(b => nb.add(b.id));
           let ok = true;
@@ -2431,7 +2562,7 @@
           unplace(t);
           let best = old, bestCost = softCost(t, old);
           for (const cells of shuffle(posFor(t.size))) {
-            if (blockersAt(t, cells, null).size === 0) {
+            if (blockersAt(t, cells, null).size === 0 && !exceedsConsecutive(t.teacher, cells, t)) {
               const c = softCost(t, cells);
               if (c < bestCost) { bestCost = c; best = cells; }
             }
@@ -2463,9 +2594,9 @@
             if (b === t || b.fixed || b.size !== t.size || b.cells.some(c => old.includes(c))) continue;
             const mark = log.length, f0 = softScore;
             unplace(t); unplace(b);
-            if (blockersAt(t, cells, null).size === 0) {
+            if (blockersAt(t, cells, null).size === 0 && !exceedsConsecutive(t.teacher, cells, t)) {
               place(t, cells);
-              if (blockersAt(b, old, null).size === 0) {
+              if (blockersAt(b, old, null).size === 0 && !exceedsConsecutive(b.teacher, old, b)) {
                 place(b, old);
                 if (softScore < f0) { improved++; done = true; continue; }
               }
@@ -2485,7 +2616,18 @@
           if (totalPlacedForT >= days.length && hasMissingDay(tName)) missingDaily++;
         });
       }
-      return { lockConflicts, tasks: final, unplaced: unplacedTasks, missingDaily, splitDPCount, score: unplacedTasks.length * 1000 + missingDaily * 200 + splitDPCount * 30 + softScore, soft: softScore };
+      let consecViolations = 0;
+      if (enforceConsec) {
+        const byTeacher = {};
+        final.forEach(tk => {
+          if (!byTeacher[tk.teacher]) byTeacher[tk.teacher] = {};
+          tk.cells.forEach(s => { byTeacher[tk.teacher][s] = 1; });
+        });
+        Object.values(byTeacher).forEach(smap => {
+          consecViolations += findConsecutiveViolations(smap, validPairs, maxConsec).badRuns.length;
+        });
+      }
+      return { lockConflicts, tasks: final, unplaced: unplacedTasks, missingDaily, splitDPCount, consecViolations, score: unplacedTasks.length * 1000 + consecViolations * 500 + missingDaily * 200 + splitDPCount * 30 + softScore, soft: softScore };
     }
 
     function solveTimetableSync(allocs, opts, validPairs, maxMs, maxAttempts, fixedGrouped) {
@@ -2495,7 +2637,7 @@
         const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
         attempts++;
         if (!best || r.score < best.score) best = r;
-        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8) break;
+        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && (best.consecViolations || 0) === 0 && attempts >= 8) break;
         if (Date.now() - t0 > maxMs) break;
       }
       best.attempts = attempts;
@@ -2510,11 +2652,11 @@
         const r = solveOnce(allocs, opts, validPairs, fixedGrouped);
         attempts++;
         if (!best || r.score < best.score) best = r;
-        if (attempts % 3 === 0 || (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8)) {
+        if (attempts % 3 === 0 || (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && (best.consecViolations || 0) === 0 && attempts >= 8)) {
           if (onProgress) onProgress(attempts, maxAttempts, best.unplaced.length);
           await new Promise(res => setTimeout(res, 0));
         }
-        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && attempts >= 8) break;
+        if (best.unplaced.length === 0 && (best.missingDaily || 0) === 0 && (best.splitDPCount || 0) === 0 && (best.consecViolations || 0) === 0 && attempts >= 8) break;
         if (Date.now() - t0 > maxMs) break;
       }
       best.attempts = attempts;
@@ -2532,7 +2674,11 @@
         spreadDays: document.getElementById('gen-opt-spread-days')?.checked ?? true,
         gbEmptyTuesday: document.getElementById('gen-opt-gb-tuesday')?.checked ?? true,
         wedMeetingAdmin: document.getElementById('gen-opt-wed-meeting')?.checked ?? true,
+        kaunselingFri: document.getElementById('gen-opt-kaunseling-fri')?.checked ?? true,
+        disiplinPm: document.getElementById('gen-opt-disiplin-pm')?.checked ?? true,
         ensureDailyTeaching: document.getElementById('gen-opt-daily-min')?.checked ?? true,
+        enforceMaxConsecutive: document.getElementById('gen-opt-max-consec')?.checked ?? true,
+        maxConsecutive: 4,
         roomCap,
         maxPerDay: 7,
         unavailable: {}
@@ -2569,10 +2715,14 @@
       (state.teachers || []).forEach(t => { if (t.manual) nameSet.add(t.name); });
       const teacherNames = Array.from(nameSet);
 
-      // Kekalkan targetPeriods asal guru (tidak ditimpa) & kira ketersediaan efektif (termasuk Selasa GB & pagi Rabu pentadbiran)
+      // Kekalkan targetPeriods asal guru (tidak ditimpa) & kira ketersediaan efektif (Selasa GB, pagi Rabu pentadbiran, pagi Jumaat Kaunseling, petang Disiplin)
       const gbNames = [];
       const adminMeetingNames = [];
+      const kaunselingNames = [];
+      const disiplinNames = [];
       const wedMorningSlots = opts.wedMeetingAdmin ? getWednesdayMorningSlots() : [];
+      const friMorningSlots = opts.kaunselingFri ? getFridayMorningSlots() : [];
+      const afternoonSlots = opts.disiplinPm ? getAllAfternoonSlots() : [];
       const newTeachers = teacherNames.map((name, idx) => {
         const o = oldByName[name];
         const tObj = {
@@ -2586,15 +2736,21 @@
           ...(o && o.unavailableSlots && o.unavailableSlots.length ? { unavailableSlots: o.unavailableSlots } : {}),
           ...(o && o.extraCredits ? { extraCredits: { halaqah: Math.max(0, parseInt(o.extraCredits.halaqah, 10) || 0), alquran: Math.max(0, parseInt(o.extraCredits.alquran, 10) || 0) } } : {})
         };
-        const u = getEffectiveUnavailSet(tObj, opts.gbEmptyTuesday, opts.wedMeetingAdmin);
+        const u = getEffectiveUnavailSet(tObj, opts.gbEmptyTuesday, opts.wedMeetingAdmin, opts.kaunselingFri, opts.disiplinPm);
         if (u.size) opts.unavailable[name] = u;
         if (opts.gbEmptyTuesday && isGuruBesar(tObj)) gbNames.push(name);
         if (opts.wedMeetingAdmin && (isGuruBesar(tObj) || isGPK(tObj))) adminMeetingNames.push(name);
+        if (opts.kaunselingFri && isKaunseling(tObj)) kaunselingNames.push(name);
+        if (opts.disiplinPm && isDisiplin(tObj)) disiplinNames.push(name);
         return tObj;
       });
       opts.gbNames = gbNames;
       opts.adminMeetingNames = adminMeetingNames;
       opts.wedMorningSlots = wedMorningSlots;
+      opts.kaunselingNames = kaunselingNames;
+      opts.friMorningSlots = friMorningSlots;
+      opts.disiplinNames = disiplinNames;
+      opts.afternoonSlots = afternoonSlots;
 
       return { opts, validPairs, activeAllocs, fixedGrouped, newTeachers, lockedExtra };
     }
@@ -2657,6 +2813,14 @@
       state.dirty = false;
       saveState();
 
+      const consecViolationsList = [];
+      if (opts.enforceMaxConsecutive) {
+        newTeachers.forEach(t => {
+          const chk = findConsecutiveViolations(t.slots, ctx.validPairs, opts.maxConsecutive || 4);
+          if (chk.badRuns.length > 0) consecViolationsList.push(`${t.name} (maks. ${chk.maxRun} masa berturut)`);
+        });
+      }
+
       const totalRequested = state.allocations.reduce((sum, a) => sum + a.periods, 0) + lockedExtra;
       renderGenerationReport({
         warnings, lockedKept, lockedDropped, totalRequested, placedSlots,
@@ -2664,7 +2828,12 @@
         gbNames: opts.gbNames || [],
         adminMeetingNames: opts.adminMeetingNames || [],
         wedMorningSlots: opts.wedMorningSlots || [],
-        missingDailyTeachers, ensureDailyTeaching: opts.ensureDailyTeaching
+        kaunselingNames: opts.kaunselingNames || [],
+        friMorningSlots: opts.friMorningSlots || [],
+        disiplinNames: opts.disiplinNames || [],
+        afternoonSlots: opts.afternoonSlots || [],
+        missingDailyTeachers, ensureDailyTeaching: opts.ensureDailyTeaching,
+        enforceMaxConsecutive: opts.enforceMaxConsecutive, consecViolationsList
       });
       renderAll();
 
@@ -2775,11 +2944,26 @@
           <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
             <b>Mesyuarat Pentadbiran (Pagi Rabu dikosongkan${rep.wedMorningSlots && rep.wedMorningSlots.length ? ` • Slot ${rep.wedMorningSlots.join(', ')}` : ''}):</b> ${rep.adminMeetingNames.map(esc).join(', ')}.
           </div>` : ''}
+        ${rep.kaunselingNames && rep.kaunselingNames.length ? `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <b>Guru Kaunseling (Pagi Jumaat dikosongkan${rep.friMorningSlots && rep.friMorningSlots.length ? ` • Slot ${rep.friMorningSlots.join(', ')}` : ''}):</b> ${rep.kaunselingNames.map(esc).join(', ')}.
+          </div>` : ''}
+        ${rep.disiplinNames && rep.disiplinNames.length ? `
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <b>Guru Disiplin (Petang setiap hari dikosongkan${rep.afternoonSlots && rep.afternoonSlots.length ? ` • Slot ${rep.afternoonSlots.join(', ')}` : ''}):</b> ${rep.disiplinNames.map(esc).join(', ')}.
+          </div>` : ''}
         ${rep.ensureDailyTeaching ? `
           <div class="p-3 rounded-xl ${rep.missingDailyTeachers && rep.missingDailyTeachers.length ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} border text-xs">
             ${rep.missingDailyTeachers && rep.missingDailyTeachers.length
               ? `<b>Guru tiada waktu pada hari tertentu (${rep.missingDailyTeachers.length}):</b> ${rep.missingDailyTeachers.slice(0, 6).map(esc).join('; ')}${rep.missingDailyTeachers.length > 6 ? ' ...' : ''}.`
               : `<b>Taburan Harian Guru:</b> Semua guru mempunyai sekurang-kurangnya 1 waktu mengajar pada setiap hari tersedia.`
+            }
+          </div>` : ''}
+        ${rep.enforceMaxConsecutive ? `
+          <div class="p-3 rounded-xl ${rep.consecViolationsList && rep.consecViolationsList.length ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} border text-xs">
+            ${rep.consecViolationsList && rep.consecViolationsList.length
+              ? `<b>Amaran masa berturut (&gt;4) (${rep.consecViolationsList.length}):</b> ${rep.consecViolationsList.map(esc).join('; ')}.`
+              : `<b>Had Masa Berturut (Maks. 4):</b> Tiada guru mengajar lebih daripada 4 masa berturut.`
             }
           </div>` : ''}
         ${rep.warnings && rep.warnings.length ? `
