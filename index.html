@@ -354,9 +354,16 @@
                   <input id="gen-opt-daily-min" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
                   <span>Pastikan setiap guru ada waktu mengajar setiap hari (min. 1)</span>
                 </label>
-                <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer" title="Tiada guru dijadualkan mengajar 5 masa atau lebih berturut-turut tanpa rehat">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer flex-wrap" title="Tiada guru dijadualkan mengajar melebihi had masa berturut-turut tanpa rehat">
                   <input id="gen-opt-max-consec" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded" />
-                  <span>Had maksimum 4 masa berturut bagi setiap guru</span>
+                  <span>Had maksimum</span>
+                  <select id="gen-opt-max-consec-limit" class="px-2 py-0.5 rounded-lg border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="2">2</option>
+                    <option value="3" selected>3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                  </select>
+                  <span>masa berturut bagi setiap guru</span>
                 </label>
                 <label class="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
                   <input id="gen-opt-room-cap" type="number" min="0" max="20" value="0" onchange="onRoomCapChanged()" class="w-14 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -1686,8 +1693,14 @@
       fw.rows.forEach((row, rIdx) => {
         let cIdx = 0;
         let prevSlot = null;
+        let prevCol = -1;
         row.cells.forEach(cell => {
+          const beforeSkip = cIdx;
           while (cIdx < numCols && occ[rIdx][cIdx]) cIdx++;
+          if (cIdx > beforeSkip) {
+            prevSlot = null;
+            prevCol = -1;
+          }
           const rs = cell.rowspan || 1;
           const cs = cell.colspan || 1;
           for (let dr = 0; dr < rs; dr++) {
@@ -1700,10 +1713,12 @@
             if (cell.num > maxSlot) maxSlot = cell.num;
             slotCols[cell.num] = cIdx;
             colHasSlot.add(cIdx);
-            if (prevSlot !== null) pairs.push([prevSlot, cell.num]);
+            if (prevSlot !== null && cIdx === prevCol + 1) pairs.push([prevSlot, cell.num]);
             prevSlot = cell.num;
+            prevCol = cIdx;
           } else {
             prevSlot = null;
+            prevCol = -1;
           }
           cIdx += cs;
         });
@@ -2306,7 +2321,7 @@
       const unavail = opts.unavailable || {};
       const UNAVAIL = { id: -1, fixed: true, cells: [] };
       const maxPerDay = opts.maxPerDay || 7;
-      const maxConsec = opts.maxConsecutive || 4;
+      const maxConsec = opts.maxConsecutive || 3;
       const enforceConsec = opts.enforceMaxConsecutive !== false;
       const consecMap = new Map();
       (validPairs || []).forEach(([a, b]) => {
@@ -2678,7 +2693,7 @@
         disiplinPm: document.getElementById('gen-opt-disiplin-pm')?.checked ?? true,
         ensureDailyTeaching: document.getElementById('gen-opt-daily-min')?.checked ?? true,
         enforceMaxConsecutive: document.getElementById('gen-opt-max-consec')?.checked ?? true,
-        maxConsecutive: 4,
+        maxConsecutive: Math.max(2, parseInt(document.getElementById('gen-opt-max-consec-limit')?.value, 10) || 3),
         roomCap,
         maxPerDay: 7,
         unavailable: {}
@@ -2813,10 +2828,11 @@
       state.dirty = false;
       saveState();
 
+      const maxConsecLimit = opts.maxConsecutive || 3;
       const consecViolationsList = [];
       if (opts.enforceMaxConsecutive) {
         newTeachers.forEach(t => {
-          const chk = findConsecutiveViolations(t.slots, ctx.validPairs, opts.maxConsecutive || 4);
+          const chk = findConsecutiveViolations(t.slots, ctx.validPairs, maxConsecLimit);
           if (chk.badRuns.length > 0) consecViolationsList.push(`${t.name} (maks. ${chk.maxRun} masa berturut)`);
         });
       }
@@ -2833,7 +2849,7 @@
         disiplinNames: opts.disiplinNames || [],
         afternoonSlots: opts.afternoonSlots || [],
         missingDailyTeachers, ensureDailyTeaching: opts.ensureDailyTeaching,
-        enforceMaxConsecutive: opts.enforceMaxConsecutive, consecViolationsList
+        enforceMaxConsecutive: opts.enforceMaxConsecutive, maxConsecutive: maxConsecLimit, consecViolationsList
       });
       renderAll();
 
@@ -2962,8 +2978,8 @@
         ${rep.enforceMaxConsecutive ? `
           <div class="p-3 rounded-xl ${rep.consecViolationsList && rep.consecViolationsList.length ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} border text-xs">
             ${rep.consecViolationsList && rep.consecViolationsList.length
-              ? `<b>Amaran masa berturut (&gt;4) (${rep.consecViolationsList.length}):</b> ${rep.consecViolationsList.map(esc).join('; ')}.`
-              : `<b>Had Masa Berturut (Maks. 4):</b> Tiada guru mengajar lebih daripada 4 masa berturut.`
+              ? `<b>Amaran masa berturut (&gt;${rep.maxConsecutive || 3}) (${rep.consecViolationsList.length}):</b> ${rep.consecViolationsList.map(esc).join('; ')}.`
+              : `<b>Had Masa Berturut (Maks. ${rep.maxConsecutive || 3}):</b> Tiada guru mengajar lebih daripada ${rep.maxConsecutive || 3} masa berturut.`
             }
           </div>` : ''}
         ${rep.warnings && rep.warnings.length ? `
